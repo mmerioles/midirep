@@ -22,7 +22,7 @@ type notes into, and `make e2e` reviews the demo deck in a real Anki by itself.
 Read [ARCHITECTURE.md](ARCHITECTURE.md) first. The short version:
 
 - Anything that can be decided without Anki goes in a module that does not import Anki, with
-  unit tests. Only `anki_addon.py` and `settings_dialog.py` import `aqt`.
+  unit tests. Only `anki_addon.py`, `settings_dialog.py` and `free_play.py` import `aqt`.
 - The add-on has no runtime dependencies. Please open an issue before proposing one.
 - The add-on must run on the Python inside older Anki releases, so `src/` keeps to
   Python 3.9 syntax. ruff checks this.

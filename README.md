@@ -26,9 +26,17 @@ open dist/midirep.ankiaddon   # Anki asks to install it; restart Anki afterwards
 Plug in a MIDI keyboard, choose Tools → midirep → Add demo deck (or import `midirep-demo.apkg` from the [latest release](https://github.com/mmerioles/midirep/releases/latest)), and review the deck "midirep demo". Anki schedules the cards as usual, FSRS included.
 
 ```text
-card shows a note or chord  →  you play it and hear it  →  the keys you hold turn green or red
+card shows a note or chord  →  you play it and hear a piano  →  the keys you hold turn green or red
 →  when it is right the answer appears with a grade: first try Good, second Hard, later Again
 →  press any key on the keyboard for the next card
+```
+
+## Play
+
+Tools → midirep → Free play opens a window with no cards: it shows the keys you hold on a grand staff, names them, and sounds them. While it is open, cards do not react to the keyboard.
+
+```text
+hold C4 and E4  →  both appear on the treble staff  →  let go  →  the staff is empty again
 ```
 
 ## Cards
@@ -68,7 +76,7 @@ Linux      ALSA raw MIDI files in /dev/snd; never run with a MIDI device; hardwa
 phones     AnkiMobile and AnkiDroid do not run add-ons; cards show the prompt, and the notes as text on the back
 ```
 
-No physical MIDI keyboard has been tried on any system yet: see [docs/TESTING.md](docs/TESTING.md) for what is and is not verified. The piano sound is synthesized, not a recorded piano. Single notes and chords only; no rhythm, sequences or ear training yet.
+No physical MIDI keyboard has been tried on any system yet: see [docs/TESTING.md](docs/TESTING.md) for what is and is not verified. The piano sound is one recording every six keys, stretched to the keys between. Single notes and chords only; no rhythm, sequences or ear training yet.
 
 ## Development
 

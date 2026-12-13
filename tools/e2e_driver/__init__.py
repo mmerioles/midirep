@@ -214,8 +214,11 @@ def script(run: Run) -> Script:
             text = yield LIVE_TEXT
             check("Correct" in text, f"expected 'Correct', got {text!r}")
             if index == 3:
-                sound = yield "window.midirepSound ? window.midirepSound.state() : 'missing'"
-                check(sound == "running", f"the piano sound is not playing: {sound!r}")
+                sound = yield "window.midirepSound ? window.midirepSound.status() : null"
+                check(
+                    bool(sound) and sound["state"] == "running" and sound["loaded"] == 16,
+                    f"the piano is not playing: {sound!r}",
+                )
             if automatic:
                 grade = [3, 2, 1][min(mistakes, 2)]
                 check("Grad" in text, f"the automatic grade should be announced: {text!r}")

@@ -36,7 +36,7 @@ It checks, in the running Anki:
 - an ordinary Basic card ignores playing and bound keys;
 - grading works by button, by bound MIDI key, automatically after a delay, and automatically
   on any key, with the grade following the number of tries;
-- the sound engine in the card reports that it is running after a key press;
+- the piano recordings load and the sound engine is running after a key press;
 - after every card, Anki's review log has exactly one more entry, with the expected grade.
 
 The software keyboard is a real CoreMIDI device, so this covers the same code path as
@@ -50,6 +50,12 @@ Installs the package into a real Anki and reviews four demo cards. The runners h
 MIDI devices, so note bytes are handed to the add-on at the point where the system's
 backend would deliver them. CI runs it on all three systems.
 
+It also renders a note being pressed and released into an audio buffer and measures it:
+the note is audible, it is silent a second after release, and the release has no jump
+between samples larger than the note itself has (a click would be one). And it opens the
+free-play window, checks that held keys are drawn and named, and that the card behind it
+does not react.
+
 It shows that on that system the add-on loads in Anki, starts its MIDI backend without
 error, draws the staff, gives feedback, reveals, and records one review per card. It does
 not show that bytes arrive from a real device.
@@ -60,8 +66,8 @@ Last run: CI for commit a6dc823, Anki 26.11: passed on all three.
 
 Nobody has tried the add-on with real MIDI hardware yet. Still to check by hand:
 
-- [ ] The piano sound is audible, in tune and without noticeable delay. Tests only see that the
-      sound engine is running; nobody has listened to it.
+- [ ] The piano sounds right to a person: loud enough, in tune, no noticeable delay, no
+      noise on release. The tests measure the rendered audio but nobody has listened to it.
 - [ ] A USB keyboard is listed in Settings and connects when plugged in.
 - [ ] Unplugging and replugging the cable during a review recovers without restarting Anki.
 - [ ] A Bluetooth MIDI keyboard connects.

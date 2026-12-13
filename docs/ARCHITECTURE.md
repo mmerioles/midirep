@@ -52,12 +52,17 @@ whole notes with clefs, accidentals and ledger lines, which is about 200 lines. 
 shapes come from the Bravura font (SIL Open Font License, `docs/licenses/`), copied into
 `glyphs.py` as SVG paths by `tools/extract_glyphs.py`.
 
-### Sound is synthesized in the card's page
+### Sound is recorded piano, played in the page
 
-Pressed keys sound through Web Audio in the reviewer's web view (`sound.py`): one
-oscillator with a few harmonics, a filter and a decaying envelope per key. It is
-piano-like rather than a piano, but it needs no sample files and works the same on every
-system. Recorded piano samples would sound better and add a few megabytes and a licence.
+Pressed keys sound through Web Audio in the web view (`sound.py`), using recordings of a
+real grand piano: the Salamander Grand Piano by Alexander Holm (CC-BY 3.0,
+`docs/licenses/`). One recording every six semitones is shipped, about 1 MB in all; a key
+between two recordings replays the nearer one slightly faster or slower. Anki serves the
+files to the page from the add-on's folder. A released key fades over a few hundredths of
+a second, like a damper, which is what keeps the release free of clicks.
+
+An earlier version synthesized the tone, which needed no files but did not sound like a
+piano and clicked on release.
 
 ### Anki does all the scheduling
 
@@ -101,7 +106,8 @@ signal, which Qt delivers on Anki's main thread. Everything after that is single
 | `controller.py` | One review at a time: reveal, grade, timers, exactly-once | no |
 | `notation.py`, `glyphs.py` | Draws the staff as SVG | no |
 | `render.py` | The HTML put into a card | no |
-| `sound.py` | The JavaScript that plays a key's sound | no |
+| `sound.py`, `sounds/` | The JavaScript that plays a key's sound, and the recordings | no |
+| `free_play.py` | The free-play window | yes |
 | `midi/devices.py` | Stays connected to one device as devices come and go | no |
 | `midi/coremidi.py`, `midi/winmm.py`, `midi/alsa.py` | macOS, Windows and Linux backends | no |
 | `midi/watcher.py` | Notices device changes where the system does not announce them | no |
