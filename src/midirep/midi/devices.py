@@ -106,4 +106,12 @@ def system_backend() -> Backend | None:
         from .coremidi import CoreMidiBackend
 
         return CoreMidiBackend()
+    if sys.platform == "win32":
+        from .winmm import WinMmBackend
+
+        return WinMmBackend()
+    if sys.platform.startswith("linux"):
+        from .alsa import AlsaRawBackend
+
+        return AlsaRawBackend()
     return None
