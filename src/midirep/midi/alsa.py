@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import re
 import select
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -17,6 +18,9 @@ from pathlib import Path
 
 from .devices import MidiError
 from .watcher import POLL_SECONDS, DeviceWatcher
+
+# Also tells the type checker that the POSIX-only calls below never run on Windows.
+assert sys.platform != "win32", "the ALSA backend is for Linux"
 
 _DEVICE_FILE = re.compile(r"midiC(\d+)D(\d+)$")
 _READ_SIZE = 256

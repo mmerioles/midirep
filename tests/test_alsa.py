@@ -11,12 +11,13 @@ from pathlib import Path
 
 import pytest
 
+if sys.platform == "win32":
+    pytest.skip("needs POSIX device files", allow_module_level=True)
+# The skip above stops pytest; this tells the type checker the same thing.
+assert sys.platform != "win32"
+
+from midirep.midi.alsa import AlsaRawBackend
 from midirep.midi.devices import DeviceManager, DeviceStatus, MidiError
-
-pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="needs POSIX device files")
-
-if sys.platform != "win32":
-    from midirep.midi.alsa import AlsaRawBackend
 
 
 class FakeSoundCards:
