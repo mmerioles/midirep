@@ -9,7 +9,6 @@ Mark something done only with proof: a passing test, a clean build, a screenshot
 - Try a physical MIDI keyboard and work through the checklist in `docs/TESTING.md`.
 - Try a MIDI keyboard on Windows before publishing to AnkiWeb; the backend has never received real input.
 - Same on Linux.
-- Tag v0.1.0 so the release workflow attaches `midirep.ankiaddon`.
 
 ## Open questions
 

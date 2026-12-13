@@ -58,3 +58,30 @@ jobs:
         with:
           name: smoke-${{ matrix.os }}
           path: dist/smoke
+
+  # Every push to main that passes the jobs above is released. tools/next_version.py
+  # picks the version.
+  release:
+    needs: [test, smoke]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # All history, because the version comes from the existing tags.
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - id: version
+        run: echo "version=$(uv run python tools/next_version.py)" >> "$GITHUB_OUTPUT"
+      - run: uv run python tools/package.py "${{ steps.version.outputs.version }}"
+      - run: uv run python tools/demo_deck.py
+      - run: >
+          gh release create "v${{ steps.version.outputs.version }}"
+          dist/midirep.ankiaddon dist/midirep-demo.apkg
+          --target "$GITHUB_SHA" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

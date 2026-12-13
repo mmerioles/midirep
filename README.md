@@ -101,20 +101,18 @@ make test && make lint
 
 ## Publishing
 
-Create an AnkiWeb account at ankiweb.net well ahead of time: new accounts cannot upload add-ons for an unpublished waiting period. Until then, share the file from a GitHub release.
+Every push to `main` that passes CI is released on GitHub by itself, with `midirep.ankiaddon` and `midirep-demo.apkg` attached. AnkiWeb is still by hand, and a new AnkiWeb account has to wait before it may upload.
 
 ```text
-1. check      make test && make lint && make e2e
-2. version    set human_version in src/midirep/manifest.json and version in pyproject.toml, commit
-3. tag        git tag v0.1.0 && git push origin main v0.1.0
-4. download   GitHub builds midirep.ankiaddon and midirep-demo.apkg and attaches them to the v0.1.0 release
-5. try it     in a fresh Anki profile: Tools → Add-ons → Install from file, then restart
-6. ankiweb    ankiweb.net/shared/addons → Upload
-                title         one line, under 80 characters
-                support page  https://github.com/mmerioles/midirep/issues
-                description   Markdown: what it does, which systems it works on, "License: MIT"
-                branch        min version 23.10, max version empty, the downloaded file
-7. code       AnkiWeb shows a numeric code for the add-on; add it to this README
+version    each release adds one to the last number: 0.3.1, 0.3.2, ...
+           to start 0.4.0, set human_version in src/midirep/manifest.json and version in pyproject.toml
+check      make test && make lint && make e2e before pushing; CI repeats all but e2e
+ankiweb    ankiweb.net/shared/addons → Upload (later: ankiweb.net/shared/mine → Update)
+             title         one line, under 80 characters
+             support page  https://github.com/mmerioles/midirep/issues
+             description   Markdown: what it does, which systems it works on, "License: MIT"
+             branch        min version 23.10, max version empty, the file from the release
+code       AnkiWeb shows a numeric code for the add-on; add it to this README
 ```
 
-People install it from Tools → Add-ons → Get Add-ons with the code, or by opening the `.ankiaddon` file from the release. To publish an update, repeat steps 1 to 5 with the next version, then upload the new file at ankiweb.net/shared/mine → Update; users keep their settings.
+People install it from Tools → Add-ons → Get Add-ons with the code, or by opening the `.ankiaddon` file from the release. Updating keeps their settings.
