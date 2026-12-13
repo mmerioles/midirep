@@ -16,8 +16,8 @@ if sys.platform == "win32":
 # The skip above stops pytest; this tells the type checker the same thing.
 assert sys.platform != "win32"
 
-from midirep.midi.alsa import AlsaRawBackend
-from midirep.midi.devices import DeviceManager, DeviceStatus, MidiError
+from midirep.midi.alsa import AlsaRawBackend  # noqa: E402
+from midirep.midi.devices import DeviceManager, DeviceStatus, MidiError  # noqa: E402
 
 
 class FakeSoundCards:
