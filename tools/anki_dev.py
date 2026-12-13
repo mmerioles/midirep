@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -30,8 +31,13 @@ def prepare_base(base: Path, addons: dict[str, Path]) -> None:
     addon_folder.mkdir(parents=True, exist_ok=True)
     for name, source in addons.items():
         link = addon_folder / name
-        if not link.exists():
+        if link.exists():
+            continue
+        try:
             link.symlink_to(source, target_is_directory=True)
+        except OSError:
+            # Windows only lets administrators and developer-mode users make links.
+            shutil.copytree(source, link)
 
 
 def run_anki(base: Path, environment: dict[str, str], timeout: float | None = None) -> int:

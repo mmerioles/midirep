@@ -26,3 +26,35 @@ jobs:
         with:
           name: midirep.ankiaddon
           path: dist/midirep.ankiaddon
+
+  # Starts a real Anki with the packaged add-on and reviews cards. Notes are handed to
+  # the add-on directly, because the runners have no MIDI devices.
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libegl1 libgl1 libnss3 libasound2t64 libxkbcommon-x11-0 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcomposite1 libxdamage1 \
+            libxtst6 libxkbfile1
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a uv run python tools/e2e.py smoke
+        env:
+          # The runner does not allow the sandbox Chromium wants.
+          QTWEBENGINE_CHROMIUM_FLAGS: --no-sandbox
+      - if: runner.os != 'Linux'
+        run: uv run python tools/e2e.py smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-${{ matrix.os }}
+          path: dist/smoke

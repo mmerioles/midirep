@@ -1,4 +1,4 @@
-.PHONY: setup run test lint package e2e
+.PHONY: setup run test lint package e2e smoke
 
 setup:
 	uv sync
@@ -18,4 +18,7 @@ package:
 	uv run python tools/package.py
 
 e2e:
-	uv run python tools/e2e.py
+	uv run python tools/e2e.py e2e
+
+smoke:
+	uv run python tools/e2e.py smoke
