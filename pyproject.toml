@@ -1,6 +1,6 @@
 [project]
 name = "midirep"
-version = "0.3.0"
+version = "0.3.1"
 description = "Answer Anki flashcards by playing a MIDI keyboard"
 readme = "README.md"
 license = "MIT"

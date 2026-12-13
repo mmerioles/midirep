@@ -1,7 +1,7 @@
 {
     "package": "midirep",
     "name": "midirep - answer cards with a MIDI keyboard",
-    "human_version": "0.3.0",
+    "human_version": "0.3.1",
     "homepage": "https://github.com/mmerioles/midirep",
     "min_point_version": 231000
 }
