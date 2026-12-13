@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import sys
 import threading
-import tty
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -15,6 +14,8 @@ if sys.platform == "win32":
     pytest.skip("needs POSIX device files", allow_module_level=True)
 # The skip above stops pytest; this tells the type checker the same thing.
 assert sys.platform != "win32"
+
+import tty  # noqa: E402
 
 from midirep.midi.alsa import AlsaRawBackend  # noqa: E402
 from midirep.midi.devices import DeviceManager, DeviceStatus, MidiError  # noqa: E402
