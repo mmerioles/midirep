@@ -24,6 +24,7 @@ _MARGIN = 8.0
 _NOTE_CLEARANCE = 20.0
 _CLEF_X = 6.0
 _SCREEN_SCALE = 1.5
+_ROOM_FOR_ACCIDENTAL_COLUMNS = 3
 
 
 @dataclass(frozen=True)
@@ -54,8 +55,12 @@ def _bass(bottom_line_y: float) -> _Staff:
     return _Staff("bass_clef", 18, 6, 0.0, 0.0, bottom_line_y)
 
 
-def staff_svg(pitches: Sequence[Pitch], clef: str) -> str:
-    """Draw `pitches` as one chord on a `treble`, `bass` or `grand` staff."""
+def staff_svg(pitches: Sequence[Pitch], clef: str, room_for: Sequence[Pitch] = ()) -> str:
+    """Draw `pitches` as one chord on a `treble`, `bass` or `grand` staff.
+
+    The picture is sized as if the pitches in `room_for` were drawn too, so that a
+    picture which is redrawn as notes change can keep one size.
+    """
     ordered = sorted(pitches, key=lambda pitch: (pitch.staff_step, pitch.accidental))
     if clef == "treble":
         placed = [(_treble(0.0), ordered)]
@@ -74,6 +79,8 @@ def staff_svg(pitches: Sequence[Pitch], clef: str) -> str:
 
     columns = _accidental_columns(ordered)
     column_count = max(columns.values(), default=-1) + 1
+    if room_for:
+        column_count = max(column_count, _ROOM_FOR_ACCIDENTAL_COLUMNS)
     column_width = max(
         (GLYPHS[_ACCIDENTALS[pitch.accidental]].width * _GLYPH_SCALE for pitch in columns),
         default=0.0,
@@ -109,6 +116,12 @@ def staff_svg(pitches: Sequence[Pitch], clef: str) -> str:
     if len(placed) > 1:
         parts.append(_line(0.5, placed[0][0].top_line_y, 0.5, placed[-1][0].bottom_line_y, 1.0))
 
+    for staff, _ in placed:
+        for pitch in room_for:
+            if len(placed) == 1 or (pitch.midi >= MIDDLE_C) == (staff is placed[0][0]):
+                y = staff.y(pitch.staff_step)
+                top = min(top, y - _NOTE_CLEARANCE)
+                bottom = max(bottom, y + _NOTE_CLEARANCE)
     top -= _MARGIN
     height = bottom + _MARGIN - top
     return (

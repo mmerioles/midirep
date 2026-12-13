@@ -164,3 +164,22 @@ def test_the_drawing_takes_its_colour_from_the_card() -> None:
 def test_an_unknown_clef_is_refused() -> None:
     with pytest.raises(ValueError):
         staff_svg(parse_pitches("C4"), "alto")
+
+
+def test_a_staff_with_room_for_a_range_keeps_its_size_whatever_is_drawn() -> None:
+    piano = parse_pitches("A0 C8")
+    sizes = {
+        ET.fromstring(staff_svg(parse_pitches(notes), "grand", room_for=piano)).get("viewBox", "")[
+            2:
+        ]
+        for notes in ("", "C4", "A0", "C8", "C#4 E4")
+    }
+    heights = {size.split()[-1] for size in sizes}
+    tops = {size.split()[0] for size in sizes}
+    assert len(heights) == 1 and len(tops) == 1
+
+
+def test_a_staff_can_be_drawn_with_no_notes() -> None:
+    svg = draw("", "grand")
+    assert count(svg, "notehead") == 0
+    assert len(staff_lines(svg)) == 10

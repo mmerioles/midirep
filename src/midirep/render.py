@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import re
+from collections.abc import Iterable
 
 from .card import CardSpec
 from .controller import View
@@ -17,7 +18,7 @@ LIVE_ELEMENT_ID = "midirep-live"
 # Card templates carry this element; whatever it holds is only seen without the add-on.
 PLACEHOLDER = re.compile(r'<div id="midirep">.*?</div>', re.DOTALL)
 
-_STYLE = """<style>
+STYLE = """<style>
 .midirep-staff svg { max-width: 100%; height: auto; }
 .midirep-expected { margin: 0.2em 0; }
 .midirep-played { min-height: 1.7em; margin: 0.3em 0; }
@@ -47,7 +48,7 @@ def insert_block(card_html: str, block: str) -> str:
 
 
 def card_block(spec: CardSpec, is_answer: bool, live: str) -> str:
-    parts = [_STYLE, '<div class="midirep">']
+    parts = [STYLE, '<div class="midirep">']
     if is_answer or spec.notation_on_question:
         parts.append(f'<div class="midirep-staff">{staff_svg(spec.pitches, spec.clef)}</div>')
     if is_answer:
@@ -58,7 +59,23 @@ def card_block(spec: CardSpec, is_answer: bool, live: str) -> str:
 
 
 def error_block(message: str) -> str:
-    return f'{_STYLE}<div class="midirep midirep-error">midirep: {html.escape(message)}</div>'
+    return f'{STYLE}<div class="midirep midirep-error">midirep: {html.escape(message)}</div>'
+
+
+# The range of an 88-key piano, which the free-play staff always has room for.
+_PIANO_RANGE = (pitch_from_midi(21), pitch_from_midi(108))
+
+
+def free_play_html(held: Iterable[int], device: DeviceStatus, midi_supported: bool) -> str:
+    """The free-play window's content: the held keys on a grand staff, and their names."""
+    pitches = [pitch_from_midi(note) for note in sorted(held)]
+    keys = "".join(
+        f'<span class="midirep-key">{html.escape(pitch.name)}</span>' for pitch in pitches
+    )
+    return (
+        f'<div class="midirep-staff">{staff_svg(pitches, "grand", room_for=_PIANO_RANGE)}</div>'
+        f'<div class="midirep-played">{keys}</div>{_device_line(device, midi_supported)}'
+    )
 
 
 def live_html(

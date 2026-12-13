@@ -4,7 +4,7 @@ from midirep.card import card_spec
 from midirep.controller import View
 from midirep.evaluator import Feedback, Problem, Status
 from midirep.midi.devices import DeviceStatus
-from midirep.render import card_block, error_block, insert_block, live_html
+from midirep.render import card_block, error_block, free_play_html, insert_block, live_html
 from midirep.settings import Settings
 
 SPEC = card_spec({"Notes": "C#4 E4", "Clef": "treble", "Mode": "chord"})
@@ -94,3 +94,18 @@ def test_display_settings_hide_their_parts() -> None:
     html = live(Feedback(Status.PARTIAL, held=(61,)), settings=quiet)
     assert "Piano" not in html
     assert "midirep-key" not in html
+
+
+def test_free_play_draws_the_held_keys_on_a_grand_staff_and_names_them() -> None:
+    page = free_play_html([64, 48, 61], PIANO, midi_supported=True)
+    assert page.count('class="midirep-notehead"') == 3
+    assert page.count('class="midirep-sharp"') == 1
+    assert 'class="midirep-treble-clef"' in page and 'class="midirep-bass-clef"' in page
+    assert ">C3<" in page and ">C♯4<" in page and ">E4<" in page
+    assert "● Piano" in page
+
+
+def test_free_play_with_no_keys_held_is_an_empty_staff() -> None:
+    page = free_play_html([], DeviceStatus(), midi_supported=True)
+    assert "midirep-notehead" not in page
+    assert "No MIDI keyboard connected" in page

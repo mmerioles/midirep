@@ -16,13 +16,14 @@ from aqt.utils import showWarning, tooltip
 
 from .card import CardError, CardSpec, card_spec, is_music_note
 from .controller import Controller
+from .free_play import FreePlayWindow
 from .messages import MidiParser
 from .midi.devices import Backend, DeviceManager, DeviceStatus, system_backend
 from .notetype import DEMO_DECK_NAME, add_demo_deck
 from .render import LIVE_ELEMENT_ID, card_block, error_block, insert_block, live_html
 from .settings import Settings, SettingsError, settings_from_config
 from .settings_dialog import SettingsDialog
-from .sound import note_script
+from .sound import note_script, setup_script
 
 
 class _MainThreadBridge(QObject):
@@ -72,6 +73,9 @@ class Addon:
         self._devices: DeviceManager | None = None
         self._spec: CardSpec | None = None
         self._dialog: SettingsDialog | None = None
+        self._free_play: FreePlayWindow | None = None
+        folder = main_window.addonManager.addonFromModule(module_name)
+        self._sounds_url = f"/_addons/{folder}/sounds/"
 
     def install(self) -> None:
         gui_hooks.profile_did_open.append(self._start)
@@ -85,13 +89,17 @@ class Addon:
         menu = QMenu("midirep", self._main_window.form.menuTools)
         settings_action = QAction("Settings…", menu)
         settings_action.triggered.connect(lambda: self._open_settings())
+        free_play_action = QAction("Free play…", menu)
+        free_play_action.triggered.connect(lambda: self._open_free_play())
         demo_action = QAction("Add demo deck", menu)
         demo_action.triggered.connect(lambda: self._add_demo_deck())
-        menu.addActions([settings_action, demo_action])
+        menu.addActions([free_play_action, settings_action, demo_action])
         self._main_window.form.menuTools.addMenu(menu)
 
         manager = self._main_window.addonManager
         manager.setConfigAction(self._module_name, self._open_settings)
+        # Lets web pages inside Anki fetch the piano recordings.
+        manager.setWebExports(self._module_name, r"sounds/.*\.mp3")
 
     # MIDI lifecycle
 
@@ -114,8 +122,14 @@ class Addon:
         for event in self._parser.feed(data):
             if self._dialog is not None and event.is_on:
                 self._dialog.show_played_key(event.note)
+            if self._free_play is not None:
+                # Free play takes the keyboard for itself; cards do not hear it.
+                self._free_play.note_event(event)
+                continue
             if self._settings.play_sound and self._is_showing_music_card():
-                self._main_window.reviewer.web.eval(note_script(event.note, event.is_on))
+                self._main_window.reviewer.web.eval(
+                    note_script(self._sounds_url, event.note, event.is_on, event.velocity)
+                )
             self._controller.note_event(event, time_ms)
 
     def _on_devices_changed(self) -> None:
@@ -128,6 +142,8 @@ class Addon:
             self._parser = MidiParser()
         if self._dialog is not None:
             self._dialog.show_devices(status)
+        if self._free_play is not None:
+            self._free_play.show_devices(status)
         self._refresh_live()
 
     @property
@@ -193,6 +209,9 @@ class Addon:
                 # The card itself shows the error; see _on_card_will_show.
                 self._spec = None
         self._controller.question_shown(self._spec)
+        if self._spec is not None and self._settings.play_sound:
+            # Start loading the recordings now so the first key already sounds.
+            self._main_window.reviewer.web.eval(setup_script(self._sounds_url))
 
     def _on_answer_shown(self, _card: Card) -> None:
         self._controller.answer_shown()
@@ -219,6 +238,28 @@ class Addon:
             f"(function(){{var live=document.getElementById({json.dumps(LIVE_ELEMENT_ID)});"
             f"if(live){{live.innerHTML={content};}}}})();"
         )
+
+    # Free play
+
+    def _open_free_play(self) -> None:
+        if self._free_play is not None:
+            self._free_play.activateWindow()
+            return
+        window = FreePlayWindow(
+            self._main_window,
+            self._sounds_url if self._settings.play_sound else None,
+            self._device_status,
+            self._backend is not None,
+        )
+        # Keys held right now will be released into the free-play window, not the card.
+        self._controller.device_lost()
+        self._free_play = window
+        window.finished.connect(lambda _result: self._close_free_play())
+        window.show()
+
+    def _close_free_play(self) -> None:
+        self._free_play = None
+        self._controller.device_lost()
 
     # Demo deck
 
