@@ -47,14 +47,21 @@ class SettingsDialog(QDialog):
         self._exact_octave = QCheckBox("Require the written octave")
         self._chord_window = _milliseconds(config.get("chord_window_ms", 300))
         self._reveal_delay = _milliseconds(config.get("reveal_delay_ms", 700))
-        self._auto_grade = QCheckBox("Grade cards automatically after a correct answer")
+        self._auto_grade = QCheckBox("Grade cards automatically by the number of tries")
         self._first_try = _grade_choice(config.get("auto_grade_first_try", "good"))
+        self._second_try = _grade_choice(config.get("auto_grade_second_try", "hard"))
         self._after_mistakes = _grade_choice(config.get("auto_grade_after_mistakes", "again"))
+        self._advance = QComboBox()
+        self._advance.addItem("when I press any key on the keyboard", "key")
+        self._advance.addItem("after a delay", "timer")
+        self._advance.setCurrentIndex(max(self._advance.findData(config.get("auto_advance")), 0))
+        self._play_sound = QCheckBox("Play a piano sound for the keys I press")
+        self._play_sound.setChecked(bool(config.get("play_sound", True)))
         self._advance_delay = _milliseconds(config.get("auto_advance_delay_ms", 1500))
         self._show_status = QCheckBox("Show the MIDI connection on cards")
         self._show_played = QCheckBox("Show the keys being held on cards")
         self._exact_octave.setChecked(bool(config.get("exact_octave", True)))
-        self._auto_grade.setChecked(bool(config.get("auto_grade", False)))
+        self._auto_grade.setChecked(bool(config.get("auto_grade", True)))
         self._show_status.setChecked(bool(config.get("show_status", True)))
         self._show_played.setChecked(bool(config.get("show_played_notes", True)))
         saved_bindings = config.get("bindings", {})
@@ -87,8 +94,10 @@ class SettingsDialog(QDialog):
                 [
                     ("", self._auto_grade),
                     ("Correct on the first try", self._first_try),
-                    ("Correct after mistakes", self._after_mistakes),
-                    ("Submit the grade after (ms)", self._advance_delay),
+                    ("Correct on the second try", self._second_try),
+                    ("Later, or not answered", self._after_mistakes),
+                    ("Go to the next card", self._advance),
+                    ("Delay (ms)", self._advance_delay),
                 ],
             )
         )
@@ -98,7 +107,12 @@ class SettingsDialog(QDialog):
                 [(f"{action.capitalize()}", editor) for action, editor in self._bindings.items()],
             )
         )
-        layout.addWidget(_group("Display", [("", self._show_status), ("", self._show_played)]))
+        layout.addWidget(
+            _group(
+                "Display and sound",
+                [("", self._show_status), ("", self._show_played), ("", self._play_sound)],
+            )
+        )
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
@@ -139,7 +153,10 @@ class SettingsDialog(QDialog):
             "reveal_delay_ms": self._reveal_delay.value(),
             "auto_grade": self._auto_grade.isChecked(),
             "auto_grade_first_try": self._first_try.currentText(),
+            "auto_grade_second_try": self._second_try.currentText(),
             "auto_grade_after_mistakes": self._after_mistakes.currentText(),
+            "auto_advance": self._advance.currentData(),
+            "play_sound": self._play_sound.isChecked(),
             "auto_advance_delay_ms": self._advance_delay.value(),
             "show_status": self._show_status.isChecked(),
             "show_played_notes": self._show_played.isChecked(),

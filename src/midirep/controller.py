@@ -91,13 +91,11 @@ class Controller:
             return
         self._phase = Phase.ANSWER
         feedback = self._evaluator.feedback
-        if self._settings.auto_grade and feedback.status is Status.CORRECT:
-            grade = (
-                self._settings.auto_grade_after_mistakes
-                if feedback.mistakes
-                else self._settings.auto_grade_first_try
-            )
-            self._pending_grade = grade
+        if not self._settings.auto_grade:
+            return
+        grade = self._grade_earned(feedback)
+        self._pending_grade = grade
+        if self._settings.auto_advance == "timer":
             showing = self._showing
             self._port.call_later(
                 self._settings.auto_advance_delay_ms, lambda: self._grade(grade, showing)
@@ -130,6 +128,11 @@ class Controller:
             if is_new_press:
                 self._run_action(action)
             return
+        if self._phase is Phase.ANSWER:
+            # Only a fresh press moves on, so the keys still held from answering do not.
+            if is_new_press and self._pending_grade and self._settings.auto_advance == "key":
+                self._grade(self._pending_grade, self._showing)
+            return
         if self._phase is not Phase.QUESTION:
             return
 
@@ -150,6 +153,13 @@ class Controller:
         if self._evaluator is not None:
             self._evaluator.release_all()
             self._port.refresh()
+
+    def _grade_earned(self, feedback: Feedback) -> str:
+        if feedback.status is not Status.CORRECT or feedback.mistakes >= 2:
+            return self._settings.auto_grade_after_mistakes
+        if feedback.mistakes == 1:
+            return self._settings.auto_grade_second_try
+        return self._settings.auto_grade_first_try
 
     def _bound_action(self, note: int) -> str | None:
         for action, bound_note in self._settings.bindings.items():

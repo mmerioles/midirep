@@ -59,9 +59,12 @@ class FakeReviewer:
         self.controller.question_shown(spec)
 
 
+MANUAL = Settings(auto_grade=False)
+
+
 def start(settings: Settings | None = None) -> tuple[Controller, FakeReviewer]:
     reviewer = FakeReviewer()
-    controller = Controller(reviewer, settings or Settings())
+    controller = Controller(reviewer, settings or MANUAL)
     reviewer.controller = controller
     return controller, reviewer
 
@@ -81,7 +84,7 @@ def tap(controller: Controller, *notes: int) -> None:
     release(controller, *notes)
 
 
-AUTO = Settings(auto_grade=True)
+AUTO = Settings(auto_grade=True, auto_advance="timer")
 
 
 # Revealing
@@ -141,9 +144,21 @@ def test_automatic_grading_gives_good_for_a_first_try() -> None:
     assert reviewer.answers == [3]
 
 
-def test_automatic_grading_gives_again_after_a_mistake() -> None:
+def test_automatic_grading_gives_hard_for_a_second_try() -> None:
     controller, reviewer = start(AUTO)
     reviewer.show_question(MIDDLE_C_CARD)
+    tap(controller, D4)
+    tap(controller, C4)
+    reviewer.run_timers()
+    reviewer.run_timers()
+    assert reviewer.answers == [2]
+
+
+def test_automatic_grading_gives_again_from_the_third_try() -> None:
+    controller, reviewer = start(AUTO)
+    reviewer.show_question(MIDDLE_C_CARD)
+    tap(controller, D4)
+    tap(controller, E4)
     tap(controller, D4)
     tap(controller, C4)
     reviewer.run_timers()
@@ -151,8 +166,92 @@ def test_automatic_grading_gives_again_after_a_mistake() -> None:
     assert reviewer.answers == [1]
 
 
+def test_a_card_revealed_without_an_answer_is_graded_again() -> None:
+    controller, reviewer = start(AUTO)
+    reviewer.show_question(MIDDLE_C_CARD)
+    reviewer.show_answer()
+    assert controller.view is not None
+    assert controller.view.pending_grade == "again"
+    reviewer.run_timers()
+    assert reviewer.answers == [1]
+
+
+# Any key moves on
+
+
+def test_by_default_the_grade_waits_for_any_key() -> None:
+    controller, reviewer = start(Settings())
+    reviewer.show_question(MIDDLE_C_CARD)
+    tap(controller, C4)
+    reviewer.run_timers()
+    reviewer.run_timers()
+    assert controller.view is not None
+    assert controller.view.pending_grade == "good"
+    assert reviewer.answers == []
+    press(controller, G4)
+    assert reviewer.answers == [3]
+
+
+def test_the_keys_still_held_from_answering_do_not_move_on() -> None:
+    controller, reviewer = start(Settings())
+    reviewer.show_question(C_MAJOR_CARD)
+    press(controller, C4, E4, G4)
+    reviewer.run_timers()
+    press(controller, C4)
+    release(controller, C4, E4, G4)
+    assert reviewer.answers == []
+    press(controller, C4)
+    assert reviewer.answers == [3]
+
+
+def test_the_key_that_moved_on_does_not_answer_the_next_card() -> None:
+    controller, reviewer = start(Settings())
+    reviewer.show_question(MIDDLE_C_CARD)
+    tap(controller, C4)
+    reviewer.run_timers()
+    press(controller, E4)
+    reviewer.show_question(E_CARD)
+    reviewer.run_timers()
+    assert reviewer.state == "question"
+    release(controller, E4)
+    press(controller, E4)
+    reviewer.run_timers()
+    assert reviewer.state == "answer"
+    assert reviewer.answers == [3]
+
+
+def test_a_second_try_then_any_key_grades_hard() -> None:
+    controller, reviewer = start(Settings())
+    reviewer.show_question(MIDDLE_C_CARD)
+    tap(controller, D4)
+    tap(controller, C4)
+    reviewer.run_timers()
+    tap(controller, C4)
+    assert reviewer.answers == [2]
+
+
+def test_a_bound_grade_key_overrides_the_automatic_grade() -> None:
+    controller, reviewer = start(Settings(bindings={"easy": B0}))
+    reviewer.show_question(MIDDLE_C_CARD)
+    tap(controller, C4)
+    reviewer.run_timers()
+    tap(controller, B0)
+    assert reviewer.answers == [4]
+
+
+def test_a_grade_button_overrides_the_automatic_grade() -> None:
+    controller, reviewer = start(Settings())
+    reviewer.show_question(MIDDLE_C_CARD)
+    tap(controller, C4)
+    reviewer.run_timers()
+    reviewer.answer(1)
+    reviewer.show_question(E_CARD)
+    tap(controller, D4)
+    assert reviewer.answers == [1]
+
+
 def test_the_automatic_grades_are_configurable() -> None:
-    settings = Settings(auto_grade=True, auto_grade_first_try="easy")
+    settings = Settings(auto_grade=True, auto_advance="timer", auto_grade_first_try="easy")
     controller, reviewer = start(settings)
     reviewer.show_question(MIDDLE_C_CARD)
     tap(controller, C4)
@@ -161,11 +260,12 @@ def test_the_automatic_grades_are_configurable() -> None:
     assert reviewer.answers == [4]
 
 
-def test_revealing_by_hand_is_never_graded_automatically() -> None:
-    controller, reviewer = start(AUTO)
+def test_with_automatic_grading_off_revealing_by_hand_grades_nothing() -> None:
+    controller, reviewer = start(MANUAL)
     reviewer.show_question(MIDDLE_C_CARD)
     reviewer.show_answer()
     reviewer.run_timers()
+    tap(controller, G4)
     assert reviewer.answers == []
 
 
@@ -179,8 +279,8 @@ def test_grading_by_hand_cancels_the_pending_automatic_grade() -> None:
     reviewer.run_timers()
     reviewer.answer(2)
     reviewer.show_question(E_CARD)
-    reviewer.show_answer()
     reviewer.run_timers()
+    reviewer.show_answer()
     assert reviewer.answers == [2]
 
 
@@ -290,7 +390,7 @@ def test_playing_on_the_answer_side_changes_nothing() -> None:
 
 
 def test_cards_that_are_not_music_cards_are_left_alone() -> None:
-    controller, reviewer = start(Settings(auto_grade=True, bindings={"reveal": A0, "good": B0}))
+    controller, reviewer = start(Settings(bindings={"reveal": A0, "good": B0}))
     reviewer.show_question(None)
     tap(controller, C4, A0, B0)
     reviewer.run_timers()
@@ -303,7 +403,7 @@ def test_cards_that_are_not_music_cards_are_left_alone() -> None:
 # Keys as buttons
 
 
-BOUND = Settings(bindings={"reveal": A0, "again": 22, "good": B0})
+BOUND = Settings(auto_grade=False, bindings={"reveal": A0, "again": 22, "good": B0})
 
 
 def test_the_reveal_key_shows_the_answer() -> None:
@@ -381,7 +481,7 @@ def test_keys_stuck_when_the_device_was_lost_are_not_held_on_the_next_card() -> 
 
 
 def test_the_card_can_override_octave_matching() -> None:
-    controller, reviewer = start(Settings(exact_octave=True))
+    controller, reviewer = start(Settings(auto_grade=False, exact_octave=True))
     reviewer.show_question(
         card_spec({"Notes": "C4", "Clef": "", "Mode": "", "Match": "pitch-class"})
     )
@@ -391,9 +491,9 @@ def test_the_card_can_override_octave_matching() -> None:
 
 
 def test_new_settings_apply_from_the_next_card() -> None:
-    controller, reviewer = start(Settings(exact_octave=True))
+    controller, reviewer = start(Settings(auto_grade=False, exact_octave=True))
     reviewer.show_question(MIDDLE_C_CARD)
-    controller.use_settings(Settings(exact_octave=False))
+    controller.use_settings(Settings(auto_grade=False, exact_octave=False))
     tap(controller, C4 + 12)
     assert controller.view is not None
     assert controller.view.feedback.mistakes == 1

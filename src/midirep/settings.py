@@ -11,6 +11,8 @@ from .pitch import PitchError, parse_pitch
 ACTIONS = ("reveal", "again", "hard", "good", "easy")
 EASE_BY_ACTION = {"again": 1, "hard": 2, "good": 3, "easy": 4}
 GRADES = tuple(EASE_BY_ACTION)
+# After an automatic grade: wait for any key on the MIDI keyboard, or for a delay.
+ADVANCE_MODES = ("key", "timer")
 
 
 class SettingsError(ValueError):
@@ -23,10 +25,14 @@ class Settings:
     exact_octave: bool = True
     chord_window_ms: int = 300
     reveal_delay_ms: int = 700
-    auto_grade: bool = False
+    auto_grade: bool = True
     auto_grade_first_try: str = "good"
+    auto_grade_second_try: str = "hard"
+    # The grade for a third try or later, and for a card revealed without an answer.
     auto_grade_after_mistakes: str = "again"
+    auto_advance: str = "key"
     auto_advance_delay_ms: int = 1500
+    play_sound: bool = True
     show_status: bool = True
     show_played_notes: bool = True
     bindings: Mapping[str, int] = field(default_factory=dict)
@@ -42,6 +48,11 @@ def settings_from_config(config: Mapping[str, Any]) -> Settings:
         reveal_delay_ms=_duration(config, "reveal_delay_ms", defaults.reveal_delay_ms),
         auto_grade=_typed(config, "auto_grade", bool, defaults.auto_grade),
         auto_grade_first_try=_grade(config, "auto_grade_first_try", defaults.auto_grade_first_try),
+        auto_grade_second_try=_grade(
+            config, "auto_grade_second_try", defaults.auto_grade_second_try
+        ),
+        auto_advance=_advance(config.get("auto_advance", defaults.auto_advance)),
+        play_sound=_typed(config, "play_sound", bool, defaults.play_sound),
         auto_grade_after_mistakes=_grade(
             config, "auto_grade_after_mistakes", defaults.auto_grade_after_mistakes
         ),
@@ -73,6 +84,12 @@ def _grade(config: Mapping[str, Any], key: str, default: str) -> str:
     value = config.get(key, default)
     if value not in GRADES:
         raise SettingsError(f"'{key}' must be one of {', '.join(GRADES)}, not {value!r}")
+    return str(value)
+
+
+def _advance(value: Any) -> str:
+    if value not in ADVANCE_MODES:
+        raise SettingsError(f"'auto_advance' must be one of {', '.join(ADVANCE_MODES)}")
     return str(value)
 
 

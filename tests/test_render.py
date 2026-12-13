@@ -77,8 +77,15 @@ def test_correct_feedback_mentions_earlier_mistakes() -> None:
     assert "Correct on try 3" in live(Feedback(Status.CORRECT, mistakes=2))
 
 
-def test_a_pending_automatic_grade_is_announced() -> None:
+def test_a_pending_grade_says_how_to_move_on() -> None:
     html = live(Feedback(Status.CORRECT), pending_grade="good")
+    assert "Grade: Good. Press any key on your keyboard for the next card." in html
+
+
+def test_a_pending_timed_grade_says_when() -> None:
+    html = live(
+        Feedback(Status.CORRECT), pending_grade="good", settings=Settings(auto_advance="timer")
+    )
     assert "Grading as Good in 1.5 s" in html
 
 

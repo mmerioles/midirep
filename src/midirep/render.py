@@ -75,10 +75,13 @@ def live_html(
         parts.append(f'<div class="midirep-played">{_played_keys(spec, feedback)}</div>')
     parts.append(_result(feedback))
     if view is not None and view.pending_grade is not None:
-        seconds = settings.auto_advance_delay_ms / 1000
+        grade = view.pending_grade.capitalize()
+        if settings.auto_advance == "key":
+            how = f"Grade: {grade}. Press any key on your keyboard for the next card."
+        else:
+            how = f"Grading as {grade} in {settings.auto_advance_delay_ms / 1000:g} s."
         parts.append(
-            f'<div class="midirep-note">Grading as {view.pending_grade.capitalize()} '
-            f"in {seconds:g} s. Press a grade button to choose yourself.</div>"
+            f'<div class="midirep-note">{how} Press a grade button to choose yourself.</div>'
         )
     if settings.show_status:
         parts.append(_device_line(device, midi_supported))

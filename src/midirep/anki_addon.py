@@ -22,6 +22,7 @@ from .notetype import DEMO_DECK_NAME, add_demo_deck
 from .render import LIVE_ELEMENT_ID, card_block, error_block, insert_block, live_html
 from .settings import Settings, SettingsError, settings_from_config
 from .settings_dialog import SettingsDialog
+from .sound import note_script
 
 
 class _MainThreadBridge(QObject):
@@ -113,6 +114,8 @@ class Addon:
         for event in self._parser.feed(data):
             if self._dialog is not None and event.is_on:
                 self._dialog.show_played_key(event.note)
+            if self._settings.play_sound and self._is_showing_music_card():
+                self._main_window.reviewer.web.eval(note_script(event.note, event.is_on))
             self._controller.note_event(event, time_ms)
 
     def _on_devices_changed(self) -> None:
@@ -205,8 +208,11 @@ class Addon:
         view = self._controller.view if is_review_answer or spec is self._spec else None
         return live_html(spec, view, self._device_status, self._settings, self._backend is not None)
 
+    def _is_showing_music_card(self) -> bool:
+        return self._spec is not None and self._main_window.state == "review"
+
     def _refresh_live(self) -> None:
-        if self._spec is None or self._main_window.state != "review":
+        if self._spec is None or not self._is_showing_music_card():
             return
         content = json.dumps(self._live_html(self._spec, is_review_answer=True))
         self._main_window.reviewer.web.eval(

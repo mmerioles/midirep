@@ -15,9 +15,16 @@ def test_the_shipped_config_matches_the_defaults() -> None:
     assert settings_from_config(json.loads(DEFAULT_CONFIG.read_text())) == Settings()
 
 
-def test_automatic_grading_is_off_by_default() -> None:
-    assert Settings().auto_grade is False
-    assert settings_from_config({}).auto_grade is False
+def test_by_default_cards_are_graded_by_tries_and_any_key_moves_on() -> None:
+    defaults = settings_from_config({})
+    assert defaults.auto_grade is True
+    assert defaults.auto_advance == "key"
+    assert (
+        defaults.auto_grade_first_try,
+        defaults.auto_grade_second_try,
+        defaults.auto_grade_after_mistakes,
+    ) == ("good", "hard", "again")
+    assert defaults.play_sound is True
 
 
 def test_missing_keys_use_the_defaults() -> None:
@@ -37,6 +44,9 @@ def test_bindings_are_note_names_and_blank_means_unbound() -> None:
         {"chord_window_ms": 1.5},
         {"auto_advance_delay_ms": True},
         {"auto_grade_first_try": "perfect"},
+        {"auto_grade_second_try": 2},
+        {"auto_advance": "never"},
+        {"play_sound": "loud"},
         {"device": 3},
         {"bindings": []},
         {"bindings": {"skip": "A0"}},
