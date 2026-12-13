@@ -1,0 +1,45 @@
+[project]
+name = "midirep"
+version = "0.1.0"
+description = "Answer Anki flashcards by playing a MIDI keyboard"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "aqt>=25.9",
+    "mypy>=1.13",
+    "pytest>=8",
+    "ruff>=0.8",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+# Older Anki releases bundle Python 3.9, so the add-on avoids newer syntax.
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/midirep/glyphs.py" = ["E501"]
+# The driver is one long generator whose lambdas are consumed before the loop moves on.
+"tools/e2e_driver/__init__.py" = ["B023", "E501"]
+
+[tool.mypy]
+files = ["src", "tests", "tools"]
+mypy_path = "src"
+strict = true
+python_version = "3.10"
+# extract_glyphs needs fontTools, which is not installed. The e2e driver pokes at Anki's
+# internals, where nearly everything is Optional.
+exclude = ["tools/extract_glyphs.py", "tools/e2e_driver/"]
