@@ -1,0 +1,19 @@
+{
+    "device": "",
+    "exact_octave": true,
+    "chord_window_ms": 300,
+    "reveal_delay_ms": 700,
+    "auto_grade": false,
+    "auto_grade_first_try": "good",
+    "auto_grade_after_mistakes": "again",
+    "auto_advance_delay_ms": 1500,
+    "show_status": true,
+    "show_played_notes": true,
+    "bindings": {
+        "reveal": "",
+        "again": "",
+        "hard": "",
+        "good": "",
+        "easy": ""
+    }
+}
