@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from midirep.notation import staff_svg
+from midirep.notation import note_layer, staff_svg
 from midirep.pitch import parse_pitches
 
 SVG = "{http://www.w3.org/2000/svg}"
@@ -16,23 +16,23 @@ def draw(notes: str, clef: str) -> ET.Element:
 
 
 def count(svg: ET.Element, glyph: str) -> int:
-    return len(svg.findall(f"{SVG}path[@class='midirep-{glyph}']"))
+    return len(svg.findall(f".//{SVG}path[@class='midirep-{glyph}']"))
 
 
 def ys(svg: ET.Element, glyph: str) -> list[float]:
-    paths = svg.findall(f"{SVG}path[@class='midirep-{glyph}']")
+    paths = svg.findall(f".//{SVG}path[@class='midirep-{glyph}']")
     return [float(re.split(r"[ ()]", path.get("transform", ""))[2]) for path in paths]
 
 
 def xs(svg: ET.Element, glyph: str) -> list[float]:
-    paths = svg.findall(f"{SVG}path[@class='midirep-{glyph}']")
+    paths = svg.findall(f".//{SVG}path[@class='midirep-{glyph}']")
     return [float(re.split(r"[ ()]", path.get("transform", ""))[1]) for path in paths]
 
 
 def ledger_lines(svg: ET.Element) -> list[float]:
     return sorted(
         float(line.get("y1", "0"))
-        for line in svg.findall(f"{SVG}line")
+        for line in svg.findall(f".//{SVG}line")
         if line.get("stroke-width") == "1.4"
     )
 
@@ -40,7 +40,7 @@ def ledger_lines(svg: ET.Element) -> list[float]:
 def staff_lines(svg: ET.Element) -> list[float]:
     return sorted(
         float(line.get("y1", "0"))
-        for line in svg.findall(f"{SVG}line")
+        for line in svg.findall(f".//{SVG}line")
         if line.get("stroke-width") == "1" and line.get("y1") == line.get("y2")
     )
 
@@ -166,17 +166,21 @@ def test_an_unknown_clef_is_refused() -> None:
         staff_svg(parse_pitches("C4"), "alto")
 
 
-def test_a_staff_with_room_for_a_range_keeps_its_size_whatever_is_drawn() -> None:
+def test_a_staff_with_room_for_a_range_only_differs_in_its_note_layer() -> None:
     piano = parse_pitches("A0 C8")
-    sizes = {
-        ET.fromstring(staff_svg(parse_pitches(notes), "grand", room_for=piano)).get("viewBox", "")[
-            2:
-        ]
-        for notes in ("", "C4", "A0", "C8", "C#4 E4")
-    }
-    heights = {size.split()[-1] for size in sizes}
-    tops = {size.split()[0] for size in sizes}
-    assert len(heights) == 1 and len(tops) == 1
+    frames = set()
+    for notes in ("", "C4", "A0", "C8", "C#4 D4 E4", "Bbb2 C#3"):
+        svg = staff_svg(parse_pitches(notes), "grand", room_for=piano)
+        layer = note_layer(svg)
+        assert (layer == "") == (notes == "")
+        frames.add(svg.replace(layer, ""))
+    assert len(frames) == 1
+
+
+def test_the_note_layer_holds_the_notes_and_not_the_staff() -> None:
+    layer = note_layer(staff_svg(parse_pitches("C#4"), "treble"))
+    assert "midirep-notehead" in layer and "midirep-sharp" in layer and "<line" in layer
+    assert "clef" not in layer
 
 
 def test_a_staff_can_be_drawn_with_no_notes() -> None:

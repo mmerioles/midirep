@@ -68,6 +68,8 @@ Nobody has tried the add-on with real MIDI hardware yet. Still to check by hand:
 
 - [ ] The piano sounds right to a person: loud enough, in tune, no noticeable delay, no
       noise on release. The tests measure the rendered audio but nobody has listened to it.
+- [ ] No flicker or garbled frame while playing, on cards and in free play. A flash was
+      reported once; screenshots cannot catch one, so only a person can check this.
 - [ ] A USB keyboard is listed in Settings and connects when plugged in.
 - [ ] Unplugging and replugging the cable during a review recovers without restarting Anki.
 - [ ] A Bluetooth MIDI keyboard connects.

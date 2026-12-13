@@ -4,7 +4,19 @@ from midirep.card import card_spec
 from midirep.controller import View
 from midirep.evaluator import Feedback, Problem, Status
 from midirep.midi.devices import DeviceStatus
-from midirep.render import card_block, error_block, free_play_html, insert_block, live_html
+from midirep.render import (
+    FREE_PLAY_DEVICE,
+    FREE_PLAY_KEYS,
+    FREE_PLAY_NOTES,
+    card_block,
+    error_block,
+    free_play_html,
+    free_play_parts,
+    insert_block,
+    live_html,
+    update_script,
+    without_answer_anchor,
+)
 from midirep.settings import Settings
 
 SPEC = card_spec({"Notes": "C#4 E4", "Clef": "treble", "Mode": "chord"})
@@ -109,3 +121,33 @@ def test_free_play_with_no_keys_held_is_an_empty_staff() -> None:
     page = free_play_html([], DeviceStatus(), midi_supported=True)
     assert "midirep-notehead" not in page
     assert "No MIDI keyboard connected" in page
+
+
+def test_free_play_updates_only_what_changed_places() -> None:
+    before = free_play_parts([60], PIANO, midi_supported=True)
+    after = free_play_parts([60, 64], PIANO, midi_supported=True)
+    assert before[FREE_PLAY_DEVICE] == after[FREE_PLAY_DEVICE]
+    assert after[FREE_PLAY_NOTES].count("midirep-notehead") == 2
+    assert "clef" not in after[FREE_PLAY_NOTES]
+    assert ">E4<" in after[FREE_PLAY_KEYS]
+
+
+def test_the_free_play_page_has_a_place_for_every_part() -> None:
+    page = free_play_html([], PIANO, midi_supported=True)
+    assert 'id="midirep-free-play"' in page
+    assert 'class="midirep-notes"' in page
+    assert 'id="midirep-free-keys"' in page and 'id="midirep-free-device"' in page
+
+
+def test_the_update_script_carries_html_safely() -> None:
+    script = update_script({"#midirep-live": '<b class="x">"quoted" </script></b>'})
+    assert "querySelector" in script
+    assert '\\"quoted\\"' in script
+
+
+def test_the_grade_line_keeps_its_place_when_empty() -> None:
+    assert '<div class="midirep-note"></div>' in live(Feedback(Status.PARTIAL, held=(61,)))
+
+
+def test_anki_is_not_asked_to_scroll_to_the_answer() -> None:
+    assert without_answer_anchor('a<hr id="answer">b') == "a<hr >b"

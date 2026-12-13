@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable
 from typing import Any
 
@@ -20,7 +19,15 @@ from .free_play import FreePlayWindow
 from .messages import MidiParser
 from .midi.devices import Backend, DeviceManager, DeviceStatus, system_backend
 from .notetype import DEMO_DECK_NAME, add_demo_deck
-from .render import LIVE_ELEMENT_ID, card_block, error_block, insert_block, live_html
+from .render import (
+    LIVE_ELEMENT_ID,
+    card_block,
+    error_block,
+    insert_block,
+    live_html,
+    update_script,
+    without_answer_anchor,
+)
 from .settings import Settings, SettingsError, settings_from_config
 from .settings_dialog import SettingsDialog
 from .sound import note_script, setup_script
@@ -74,6 +81,8 @@ class Addon:
         self._spec: CardSpec | None = None
         self._dialog: SettingsDialog | None = None
         self._free_play: FreePlayWindow | None = None
+        # The live feedback the reviewer's page currently holds, to skip needless redraws.
+        self._shown_live: str | None = None
         folder = main_window.addonManager.addonFromModule(module_name)
         self._sounds_url = f"/_addons/{folder}/sounds/"
 
@@ -192,11 +201,12 @@ class Addon:
         except CardError as error:
             return insert_block(text, error_block(str(error)))
         is_answer = kind.endswith("Answer")
-        live = (
-            self._live_html(spec, is_review_answer=kind == "reviewAnswer")
-            if kind.startswith("review")
-            else ""
-        )
+        if is_answer:
+            text = without_answer_anchor(text)
+        live = ""
+        if kind.startswith("review"):
+            live = self._live_html(spec, is_review_answer=kind == "reviewAnswer")
+            self._shown_live = live
         return insert_block(text, card_block(spec, is_answer, live))
 
     def _on_question_shown(self, card: Card) -> None:
@@ -233,10 +243,15 @@ class Addon:
     def _refresh_live(self) -> None:
         if self._spec is None or not self._is_showing_music_card():
             return
-        content = json.dumps(self._live_html(self._spec, is_review_answer=True))
-        self._main_window.reviewer.web.eval(
-            f"(function(){{var live=document.getElementById({json.dumps(LIVE_ELEMENT_ID)});"
-            f"if(live){{live.innerHTML={content};}}}})();"
+        live = self._live_html(self._spec, is_review_answer=True)
+        if live == self._shown_live:
+            return
+        self._shown_live = live
+        web = self._main_window.reviewer.web
+        # Qt's web view can leave a stale or garbled frame on screen after a page
+        # changes; Anki's own reviewer asks for a repaint for the same reason.
+        web.evalWithCallback(
+            update_script({f"#{LIVE_ELEMENT_ID}": live}), lambda _result: web.update()
         )
 
     # Free play

@@ -18,6 +18,8 @@ Mark something done only with proof: a passing test, a clean build, a screenshot
 
 - `make e2e` sometimes entered review before Anki's reviewer page had loaded (JS errors, card not drawn). The driver now pauses and redraws; the cause is unconfirmed and plain Anki did not reproduce it.
 
+- A brief screen glitch covering about half the window was reported while playing notes. Not reproduced or seen; page updates were reduced and a repaint added as likely causes. Needs the reporter to confirm it is gone.
+
 ## Done
 
 - Web MIDI ruled out: `requestMIDIAccess()` is rejected in Anki 26.11's web view (probe run).

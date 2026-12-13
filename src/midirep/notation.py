@@ -25,6 +25,9 @@ _NOTE_CLEARANCE = 20.0
 _CLEF_X = 6.0
 _SCREEN_SCALE = 1.5
 _ROOM_FOR_ACCIDENTAL_COLUMNS = 3
+NOTES_CLASS = "midirep-notes"
+_NOTES_OPEN = f'<g class="{NOTES_CLASS}">'
+_NOTES_CLOSE = "</g></svg>"
 
 
 @dataclass(frozen=True)
@@ -59,7 +62,8 @@ def staff_svg(pitches: Sequence[Pitch], clef: str, room_for: Sequence[Pitch] = (
     """Draw `pitches` as one chord on a `treble`, `bass` or `grand` staff.
 
     The picture is sized as if the pitches in `room_for` were drawn too, so that a
-    picture which is redrawn as notes change can keep one size.
+    picture which is redrawn as notes change can keep one size. Everything that depends
+    on the pitches is inside one group, which `note_layer` returns on its own.
     """
     ordered = sorted(pitches, key=lambda pitch: (pitch.staff_step, pitch.accidental))
     if clef == "treble":
@@ -79,18 +83,21 @@ def staff_svg(pitches: Sequence[Pitch], clef: str, room_for: Sequence[Pitch] = (
 
     columns = _accidental_columns(ordered)
     column_count = max(columns.values(), default=-1) + 1
-    if room_for:
-        column_count = max(column_count, _ROOM_FOR_ACCIDENTAL_COLUMNS)
     column_width = max(
         (GLYPHS[_ACCIDENTALS[pitch.accidental]].width * _GLYPH_SCALE for pitch in columns),
         default=0.0,
     )
+    if room_for:
+        # Fixed room for accidentals, so the notes stay put as accidentals come and go.
+        column_count = max(column_count, _ROOM_FOR_ACCIDENTAL_COLUMNS)
+        column_width = max(GLYPHS[name].width * _GLYPH_SCALE for name in _ACCIDENTALS.values())
     clef_width = GLYPHS["treble_clef"].width * _GLYPH_SCALE
     note_x = _CLEF_X + clef_width + 14 + column_count * (column_width + 2)
     shifted = _shifted_noteheads(ordered)
-    width = note_x + _NOTEHEAD_WIDTH * (2 if shifted else 1) + 24
+    width = note_x + _NOTEHEAD_WIDTH * (2 if shifted or room_for else 1) + 24
 
     parts: list[str] = []
+    notes: list[str] = []
     top = min(staff.top_line_y + staff.clef_top for staff, _ in placed)
     bottom = max(staff.bottom_line_y + staff.clef_bottom for staff, _ in placed)
     for staff, staff_pitches in placed:
@@ -104,13 +111,13 @@ def staff_svg(pitches: Sequence[Pitch], clef: str, room_for: Sequence[Pitch] = (
             pitch: note_x + (_NOTEHEAD_WIDTH - 1 if pitch in shifted else 0)
             for pitch in staff_pitches
         }
-        parts.extend(_ledger_lines(staff, head_x))
+        notes.extend(_ledger_lines(staff, head_x))
         for pitch in staff_pitches:
             y = staff.y(pitch.staff_step)
-            parts.append(_glyph("notehead", head_x[pitch], y))
+            notes.append(_glyph("notehead", head_x[pitch], y))
             if pitch in columns:
                 accidental_x = note_x - 3 - (columns[pitch] + 1) * (column_width + 2) + 2
-                parts.append(_glyph(_ACCIDENTALS[pitch.accidental], accidental_x, y))
+                notes.append(_glyph(_ACCIDENTALS[pitch.accidental], accidental_x, y))
             top = min(top, y - _NOTE_CLEARANCE)
             bottom = max(bottom, y + _NOTE_CLEARANCE)
     if len(placed) > 1:
@@ -128,8 +135,17 @@ def staff_svg(pitches: Sequence[Pitch], clef: str, room_for: Sequence[Pitch] = (
         f'<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="music notation" '
         f'viewBox="0 {_number(top)} {_number(width)} {_number(height)}" '
         f'width="{_number(width * _SCREEN_SCALE)}" height="{_number(height * _SCREEN_SCALE)}" '
-        f'fill="currentColor" stroke="currentColor" stroke-width="0">' + "".join(parts) + "</svg>"
+        f'fill="currentColor" stroke="currentColor" stroke-width="0">'
+        + "".join(parts)
+        + _NOTES_OPEN
+        + "".join(notes)
+        + _NOTES_CLOSE
     )
+
+
+def note_layer(svg: str) -> str:
+    """The part of a picture from `staff_svg` that changes with the pitches."""
+    return svg.split(_NOTES_OPEN, 1)[1].rsplit(_NOTES_CLOSE, 1)[0]
 
 
 def _accidental_columns(ordered: Sequence[Pitch]) -> dict[Pitch, int]:

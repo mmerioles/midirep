@@ -2,17 +2,13 @@
 
 from __future__ import annotations
 
-import json
-
 from aqt.qt import QDialog, QVBoxLayout, QWidget
 from aqt.webview import AnkiWebView
 
 from .messages import NoteEvent
 from .midi.devices import DeviceStatus
-from .render import STYLE, free_play_html
+from .render import STYLE, free_play_html, free_play_parts, update_script
 from .sound import note_script, setup_script
-
-_ELEMENT_ID = "midirep-free-play"
 
 
 class FreePlayWindow(QDialog):
@@ -35,14 +31,15 @@ class FreePlayWindow(QDialog):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self._web)
+        self._shown = self._parts()
         self._web.stdHtml(
-            f'{STYLE}<div id="{_ELEMENT_ID}" style="text-align: center; font-size: 20px">'
-            f"{self._content()}</div>",
+            STYLE + free_play_html(self._held, device, midi_supported),
             context=self,
         )
         if sounds_url is not None:
             self._web.eval(setup_script(sounds_url))
-        self.finished.connect(lambda _result: self._web.cleanup())
+        self._is_open = True
+        self.finished.connect(lambda _result: self._closed())
 
     def note_event(self, event: NoteEvent) -> None:
         if event.is_on:
@@ -60,11 +57,26 @@ class FreePlayWindow(QDialog):
             self._held.clear()
         self._redraw()
 
-    def _content(self) -> str:
-        return free_play_html(self._held, self._device, self._midi_supported)
+    def _closed(self) -> None:
+        self._is_open = False
+        self._web.cleanup()
+
+    def _parts(self) -> dict[str, str]:
+        return free_play_parts(self._held, self._device, self._midi_supported)
 
     def _redraw(self) -> None:
-        self._web.eval(
-            f"document.getElementById({json.dumps(_ELEMENT_ID)}).innerHTML="
-            f"{json.dumps(self._content())};"
-        )
+        parts = self._parts()
+        changed = {
+            selector: content
+            for selector, content in parts.items()
+            if content != self._shown[selector]
+        }
+        self._shown = parts
+        if changed:
+            self._web.evalWithCallback(update_script(changed), self._repaint)
+
+    def _repaint(self, _result: object) -> None:
+        # Qt's web view can leave a stale or garbled frame on screen after a page
+        # changes; Anki's own reviewer asks for a repaint for the same reason.
+        if self._is_open:
+            self._web.update()

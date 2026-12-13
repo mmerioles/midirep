@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import html
+import json
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 from .card import CardSpec
 from .controller import View
 from .evaluator import Feedback, Problem, Status
 from .midi.devices import DeviceStatus
-from .notation import staff_svg
+from .notation import NOTES_CLASS, note_layer, staff_svg
 from .pitch import Pitch, pitch_from_midi
 from .settings import Settings
 
@@ -30,6 +31,7 @@ STYLE = """<style>
 .nightMode .midirep-good, .night_mode .midirep-good { color: #81c784; }
 .nightMode .midirep-bad, .night_mode .midirep-bad { color: #ef9a9a; }
 .midirep-note, .midirep-device { font-size: 0.65em; opacity: 0.65; }
+.midirep-note { min-height: 1.4em; }
 .midirep-error { color: #c62828; font-size: 0.8em; }
 </style>"""
 
@@ -66,16 +68,57 @@ def error_block(message: str) -> str:
 _PIANO_RANGE = (pitch_from_midi(21), pitch_from_midi(108))
 
 
+FREE_PLAY_NOTES = f"#midirep-free-play .{NOTES_CLASS}"
+FREE_PLAY_KEYS = "#midirep-free-keys"
+FREE_PLAY_DEVICE = "#midirep-free-device"
+
+
+def free_play_parts(
+    held: Iterable[int], device: DeviceStatus, midi_supported: bool
+) -> dict[str, str]:
+    """What changes in the free-play window, as HTML by the CSS selector it belongs in.
+
+    Only the notes are redrawn, never the staff, so little of the window is repainted.
+    """
+    pitches = [pitch_from_midi(note) for note in sorted(held)]
+    return {
+        FREE_PLAY_NOTES: note_layer(staff_svg(pitches, "grand", room_for=_PIANO_RANGE)),
+        FREE_PLAY_KEYS: "".join(
+            f'<span class="midirep-key">{html.escape(pitch.name)}</span>' for pitch in pitches
+        ),
+        FREE_PLAY_DEVICE: _device_line(device, midi_supported),
+    }
+
+
 def free_play_html(held: Iterable[int], device: DeviceStatus, midi_supported: bool) -> str:
     """The free-play window's content: the held keys on a grand staff, and their names."""
     pitches = [pitch_from_midi(note) for note in sorted(held)]
-    keys = "".join(
-        f'<span class="midirep-key">{html.escape(pitch.name)}</span>' for pitch in pitches
-    )
+    parts = free_play_parts(held, device, midi_supported)
     return (
+        f'<div id="midirep-free-play" style="text-align: center; font-size: 20px">'
         f'<div class="midirep-staff">{staff_svg(pitches, "grand", room_for=_PIANO_RANGE)}</div>'
-        f'<div class="midirep-played">{keys}</div>{_device_line(device, midi_supported)}'
+        f'<div class="midirep-played" id="midirep-free-keys">{parts[FREE_PLAY_KEYS]}</div>'
+        f'<div id="midirep-free-device">{parts[FREE_PLAY_DEVICE]}</div></div>'
     )
+
+
+def update_script(parts: Mapping[str, str]) -> str:
+    """JavaScript that puts each piece of HTML into the element its selector names."""
+    return (
+        "(function(parts){for(var selector in parts){"
+        "var element=document.querySelector(selector);"
+        "if(element){element.innerHTML=parts[selector];}}})"
+        f"({json.dumps(parts)});"
+    )
+
+
+def without_answer_anchor(card_html: str) -> str:
+    """Stop Anki scrolling to the answer when it is revealed.
+
+    Anki scrolls to the element with id "answer". On a music card the answer appears in
+    place, so the scroll only makes a tall card jump.
+    """
+    return card_html.replace('id="answer"', "")
 
 
 def live_html(
@@ -91,18 +134,22 @@ def live_html(
     if settings.show_played_notes:
         parts.append(f'<div class="midirep-played">{_played_keys(spec, feedback)}</div>')
     parts.append(_result(feedback))
-    if view is not None and view.pending_grade is not None:
-        grade = view.pending_grade.capitalize()
-        if settings.auto_advance == "key":
-            how = f"Grade: {grade}. Press any key on your keyboard for the next card."
-        else:
-            how = f"Grading as {grade} in {settings.auto_advance_delay_ms / 1000:g} s."
-        parts.append(
-            f'<div class="midirep-note">{how} Press a grade button to choose yourself.</div>'
-        )
+    # Always present, so that the line appearing does not push the page around.
+    parts.append(f'<div class="midirep-note">{_grade_notice(view, settings)}</div>')
     if settings.show_status:
         parts.append(_device_line(device, midi_supported))
     return "".join(parts)
+
+
+def _grade_notice(view: View | None, settings: Settings) -> str:
+    if view is None or view.pending_grade is None:
+        return ""
+    grade = view.pending_grade.capitalize()
+    if settings.auto_advance == "key":
+        how = f"Grade: {grade}. Press any key on your keyboard for the next card."
+    else:
+        how = f"Grading as {grade} in {settings.auto_advance_delay_ms / 1000:g} s."
+    return f"{how} Press a grade button to choose yourself."
 
 
 def _played_keys(spec: CardSpec, feedback: Feedback) -> str:
