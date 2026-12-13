@@ -12,6 +12,7 @@ make run     # run it
 make test    # run the tests
 make lint    # check style and types
 make package # build midirep.ankiaddon
+make deck    # build midirep-demo.apkg, the demo deck as a file
 make e2e     # drive a real Anki with a virtual MIDI keyboard (macOS)
 make smoke   # drive a real Anki with injected notes (any system)
 ```

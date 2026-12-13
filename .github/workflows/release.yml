@@ -18,6 +18,7 @@ jobs:
       - run: make test
       - run: make lint
       - run: make package
-      - run: gh release create "$GITHUB_REF_NAME" dist/midirep.ankiaddon --generate-notes
+      - run: make deck
+      - run: gh release create "$GITHUB_REF_NAME" dist/midirep.ankiaddon dist/midirep-demo.apkg --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

@@ -17,12 +17,13 @@ Download `midirep.ankiaddon` from the [latest release](https://github.com/mmerio
 ```sh
 make setup      # install the development tools with uv
 make package    # writes dist/midirep.ankiaddon
+make deck       # writes dist/midirep-demo.apkg, the demo deck as a file
 open dist/midirep.ankiaddon   # Anki asks to install it; restart Anki afterwards
 ```
 
 ## Usage
 
-Plug in a MIDI keyboard, choose Tools → midirep → Add demo deck, and review the deck "midirep demo". Anki schedules the cards as usual, FSRS included.
+Plug in a MIDI keyboard, choose Tools → midirep → Add demo deck (or import `midirep-demo.apkg` from the [latest release](https://github.com/mmerioles/midirep/releases/latest)), and review the deck "midirep demo". Anki schedules the cards as usual, FSRS included.
 
 ```text
 card shows a note or chord  →  you play it  →  the keys you hold turn green or red
@@ -97,7 +98,7 @@ Create an AnkiWeb account at ankiweb.net well ahead of time: new accounts cannot
 1. check      make test && make lint && make e2e
 2. version    set human_version in src/midirep/manifest.json and version in pyproject.toml, commit
 3. tag        git tag v0.1.0 && git push origin main v0.1.0
-4. download   GitHub builds midirep.ankiaddon and attaches it to the v0.1.0 release
+4. download   GitHub builds midirep.ankiaddon and midirep-demo.apkg and attaches them to the v0.1.0 release
 5. try it     in a fresh Anki profile: Tools → Add-ons → Install from file, then restart
 6. ankiweb    ankiweb.net/shared/addons → Upload
                 title         one line, under 80 characters
