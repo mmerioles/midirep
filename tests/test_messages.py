@@ -63,3 +63,8 @@ def test_data_after_system_exclusive_is_not_mistaken_for_notes() -> None:
     assert MidiParser().feed(bytes([0x90, 60, 90, 0xF0, 1, 2, 0xF7, 61, 90])) == [
         NoteEvent(60, True)
     ]
+
+
+def test_the_force_of_a_key_press_is_kept() -> None:
+    (event,) = MidiParser().feed(bytes([0x90, 60, 37]))
+    assert event.velocity == 37

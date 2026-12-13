@@ -11,6 +11,7 @@ EXCLUDED_NAMES = {"meta.json", ".DS_Store"}
 LICENSES = {
     "LICENSE": REPOSITORY / "LICENSE",
     "Bravura-OFL.txt": REPOSITORY / "docs" / "licenses" / "Bravura-OFL.txt",
+    "Salamander-Piano-README.txt": REPOSITORY / "docs" / "licenses" / "Salamander-Piano-README.txt",
 }
 
 

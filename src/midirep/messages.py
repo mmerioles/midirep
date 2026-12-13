@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 _NOTE_OFF = 0x80
 _NOTE_ON = 0x90
@@ -16,6 +16,9 @@ _REALTIME = 0xF8
 class NoteEvent:
     note: int
     is_on: bool
+    # How hard the key was struck, 1-127. Two events for the same key are the same event
+    # to the evaluator whatever their force, so it is left out of comparisons.
+    velocity: int = field(default=0, compare=False)
 
 
 class MidiParser:
@@ -55,7 +58,7 @@ def _note_event(status: int, data: list[int]) -> NoteEvent | None:
     kind = status & 0xF0
     if kind == _NOTE_ON:
         # Many keyboards send note-on with velocity 0 instead of note-off.
-        return NoteEvent(note=data[0], is_on=data[1] > 0)
+        return NoteEvent(note=data[0], is_on=data[1] > 0, velocity=data[1])
     if kind == _NOTE_OFF:
         return NoteEvent(note=data[0], is_on=False)
     return None
