@@ -140,6 +140,8 @@ def script(run: Run) -> Script:
     menu = next(menu for menu in mw.form.menuTools.findChildren(QMenu) if menu.title() == "midirep")
     next(action for action in menu.actions() if action.text() == "Add demo deck").trigger()
     yield lambda: len(mw.col.find_cards(f'deck:"{DEMO_DECK_NAME}"')) >= 21
+    # Let Anki finish redrawing after the menu action before the script moves on.
+    yield 1500
     demo_cards = len(mw.col.find_cards(f'deck:"{DEMO_DECK_NAME}"'))
     run.note(f"the menu added the demo deck with {demo_cards} cards")
 
@@ -161,6 +163,18 @@ def script(run: Run) -> Script:
     mw.col.decks.select(deck_id)
     mw.moveToState("review")
     yield lambda: reviewer_state() == "question"
+    # A person takes seconds to get here after starting Anki; this script takes none, and
+    # can show the first card before the reviewer page has loaded Anki's own scripts.
+    # Wait for them, then show the card again.
+    for _ in range(100):
+        loaded = yield "typeof _showQuestion === 'function'"
+        if loaded:
+            break
+        yield 100
+    check(loaded, "Anki's reviewer page never finished loading")
+    showing = mw.reviewer._reps
+    mw.reviewer._redraw_current_card()
+    yield lambda: mw.reviewer._reps > showing
     yield 500
 
     did_arpeggio = False

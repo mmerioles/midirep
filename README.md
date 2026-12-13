@@ -4,19 +4,88 @@
 
 midirep is an Anki add-on that shows a note or chord on a staff, listens to your MIDI keyboard, and tells you whether you played it right.
 
+<p align="center">
+  <img src="docs/screenshots/question.png" width="32%" alt="A card showing middle C on a treble staff">
+  <img src="docs/screenshots/wrong.png" width="32%" alt="Feedback after a wrong note">
+  <img src="docs/screenshots/chord.png" width="32%" alt="The answer side of a chord card">
+</p>
+
 ## Setup
 
+Download `midirep.ankiaddon` from the [latest release](https://github.com/mmerioles/midirep/releases/latest) and open it, or build it yourself. It needs nothing else installed.
+
 ```sh
-make setup
-make run
+make setup      # install the development tools with uv
+make package    # writes dist/midirep.ankiaddon
+open dist/midirep.ankiaddon   # Anki asks to install it; restart Anki afterwards
 ```
 
 ## Usage
 
-Open the demo deck from Tools → midirep → Add demo deck, start reviewing, and play what the card shows.
+Plug in a MIDI keyboard, choose Tools → midirep → Add demo deck, and review the deck "midirep demo". Anki schedules the cards as usual, FSRS included.
 
 ```text
-card shows a note on the staff  →  you play it  →  green or red feedback  →  answer is revealed  →  you grade it
+card shows a note or chord  →  you play it  →  the keys you hold turn green or red
+→  when it is right the answer appears  →  you grade it with Anki's buttons
+```
+
+## Cards
+
+Make your own cards with the note type `midirep`. Only **Notes** is required; write notes as `C4`, `F#3`, `Bb2`, with middle C as `C4`.
+
+```text
+Prompt          Play this chord
+Notes           C4 E4 G4
+Clef            treble | bass | grand          blank: chosen to fit the notes
+Mode            single | chord                 blank: chosen by the number of notes
+Match           exact | pitch-class            blank: use the setting; pitch-class accepts any octave
+Show Notation   question | answer              answer hides the staff until the card is revealed
+Explanation     C major: C, E and G.
+```
+
+## Settings
+
+Tools → midirep → Settings. Automatic grading is off until you turn it on.
+
+```text
+MIDI keyboard        which device to use, and whether it is connected
+Answers              require the written octave; how close together a chord must be played
+Automatic grading    grade Good on a first try and Again after mistakes, after a delay you set
+Keys as buttons      keyboard keys that reveal the answer or grade Again, Hard, Good, Easy
+Display              show or hide the connection line and the held keys
+```
+
+## Platforms
+
+Only macOS can read MIDI so far. Elsewhere the add-on loads and draws the cards but says MIDI is not supported.
+
+```text
+macOS      works; run against Anki 26.11 with a software MIDI keyboard
+Windows    no MIDI yet
+Linux      no MIDI yet
+phones     AnkiMobile and AnkiDroid do not run add-ons; cards show the prompt, and the notes as text on the back
+```
+
+No physical MIDI keyboard has been tried yet: see [docs/TESTING.md](docs/TESTING.md) for what is and is not verified. Single notes and chords only; no rhythm, sequences or ear training yet.
+
+## Development
+
+Everything that judges an answer runs without Anki or hardware. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the design.
+
+```sh
+make test       # unit tests, no keyboard needed
+make lint       # ruff and mypy
+make run        # Anki with the add-on from src/, in its own folder
+make e2e        # a real Anki reviewing the demo deck with a software keyboard (macOS)
+uv run python tools/virtual_keyboard.py   # a software keyboard to type notes into
+```
+
+## Contributing
+
+Read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) first. Issues and pull requests are welcome.
+
+```sh
+make test && make lint
 ```
 
 ## Publishing

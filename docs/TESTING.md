@@ -1,0 +1,60 @@
+# Testing
+
+Three levels, and what each one does and does not show.
+
+## 1. Unit tests: `make test`
+
+No Anki window and no MIDI device. Runs on macOS, Windows and Linux in CI.
+
+| Area | File |
+| --- | --- |
+| Single notes, wrong notes, chords, octave matching, repeated events, event order, keys held from the previous card, lost device | `tests/test_evaluator.py` |
+| Review state, reveal and grade timers, one review per card, keys as buttons, ordinary cards untouched | `tests/test_controller.py` |
+| Device appearing, disappearing, returning; preferred device | `tests/test_devices.py` |
+| MIDI bytes: running status, velocity-0 note-off, clock bytes, ignored messages | `tests/test_messages.py` |
+| Staff positions, ledger lines, accidentals, grand staff | `tests/test_notation.py` |
+| Note names, card fields, settings, card HTML | `tests/test_pitch.py`, `test_card.py`, `test_settings.py`, `test_render.py` |
+| Note type and demo deck, in a real Anki collection | `tests/test_notetype.py` |
+
+MIDI here is simulated: tests call the evaluator and controller directly, or use
+`midirep.midi.simulated.SimulatedBackend`.
+
+## 2. End-to-end run: `make e2e` (macOS)
+
+Builds `midirep.ankiaddon`, installs it into a real Anki in a temporary folder, creates a software MIDI
+keyboard with CoreMIDI, and reviews 24 cards. An Anki window opens for about a minute.
+
+It checks, in the running Anki:
+
+- the add-on connects to the keyboard by itself, and notices it being removed and returned;
+- the menu adds the demo deck;
+- a played note reaches the card, which shows "Correct" or "Try again";
+- a correct answer reveals the answer; a wrong one does not;
+- a key held over from the previous card does not answer the next one;
+- a chord played one note at a time is rejected;
+- an ordinary Basic card ignores playing and bound keys;
+- grading works by button, by bound MIDI key and automatically;
+- after every card, Anki's review log has exactly one more entry, with the expected grade.
+
+The software keyboard is a real CoreMIDI device, so this covers the same code path as
+hardware from CoreMIDI onwards. It does not cover a USB or Bluetooth device itself.
+
+Last run: Anki 26.11, macOS 27.2, Apple silicon: passed.
+
+## 3. Not verified: needs a physical keyboard
+
+Nobody has tried the add-on with real MIDI hardware yet. Still to check by hand:
+
+- [ ] A USB keyboard is listed in Settings and connects when plugged in.
+- [ ] Unplugging and replugging the cable during a review recovers without restarting Anki.
+- [ ] A Bluetooth MIDI keyboard connects.
+- [ ] A hand-played chord falls inside the default 300 ms tolerance.
+- [ ] Keyboards that send running status or active sensing behave (unit tested, not seen live).
+- [ ] The sustain pedal and other controls are ignored.
+- [ ] A long session (100+ cards) stays responsive.
+- [ ] Two keyboards connected: the chosen one is used.
+- [ ] An Intel Mac. CoreMIDI packs its data differently there; the code allows for it but it has not run.
+- [ ] Anki versions older than 26.11. The manifest allows 23.10 and later; only 26.11 has run.
+
+To try things without hardware, run `uv run python tools/virtual_keyboard.py` next to
+`make run` and type note names.

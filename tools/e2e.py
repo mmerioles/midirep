@@ -10,9 +10,11 @@ import json
 import shutil
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
-from anki_dev import ADDON_SOURCE, REPOSITORY, prepare_base, run_anki
+import package
+from anki_dev import REPOSITORY, prepare_base, run_anki
 
 TIMEOUT_SECONDS = 240
 
@@ -26,9 +28,12 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="midirep-e2e-") as folder:
         base = Path(folder) / "anki"
         result_file = Path(folder) / "result.json"
-        prepare_base(
-            base, {"midirep": ADDON_SOURCE, "midirep_e2e": REPOSITORY / "tools" / "e2e_driver"}
-        )
+        # Install the packaged add-on the way a user's Anki would hold it, so the run
+        # tests the file that ships and leaves no settings behind in src/.
+        package.build()
+        with zipfile.ZipFile(package.PACKAGE) as archive:
+            archive.extractall(base / "addons21" / "midirep")
+        prepare_base(base, {"midirep_e2e": REPOSITORY / "tools" / "e2e_driver"})
         environment = {
             "MIDIREP_REPOSITORY": str(REPOSITORY),
             "MIDIREP_E2E_RESULT": str(result_file),

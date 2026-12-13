@@ -27,7 +27,7 @@ def prepare_base(base: Path, addons: dict[str, Path]) -> None:
         manager.profile["autoSync"] = False
         manager.save()
     addon_folder = base / "addons21"
-    addon_folder.mkdir(exist_ok=True)
+    addon_folder.mkdir(parents=True, exist_ok=True)
     for name, source in addons.items():
         link = addon_folder / name
         if not link.exists():

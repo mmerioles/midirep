@@ -14,8 +14,11 @@ LICENSES = {
 }
 
 
-def main() -> None:
-    target = REPOSITORY / "dist" / "midirep.ankiaddon"
+PACKAGE = REPOSITORY / "dist" / "midirep.ankiaddon"
+
+
+def build() -> None:
+    target = PACKAGE
     target.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(ADDON_SOURCE.rglob("*")):
@@ -29,4 +32,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    build()
