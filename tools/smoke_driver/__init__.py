@@ -85,12 +85,20 @@ def script(run: Run) -> Script:
         if index == 0:
             yield 300
             screenshot(f"answer-{sys.platform}")
-        mw.reviewer._answerCard(3)
+        # The default way on: the grade follows the number of tries, and any key submits it.
+        yield 800
+        check(review_count() == before, "the grade must wait for a key")
+        send(addon, NOTE_ON, WRONG_KEY)
+        send(addon, NOTE_OFF, WRONG_KEY)
         yield lambda: review_count() > before
         yield lambda: mw.reviewer._reps > showing and reviewer_state() == "question"
         yield 300
         check(review_count() == before + 1, f"card {index + 1} was not reviewed exactly once")
-        check(last_ease() == 3, "the grade Anki stored is not Good")
+        earned = 2 if index == 1 else 3
+        check(last_ease() == earned, f"Anki stored grade {last_ease()}, expected {earned}")
+        if index == 0:
+            sound = yield "window.midirepSound ? window.midirepSound.state() : 'missing'"
+            run.note(f"piano sound: {sound}")
         run.note(f"card {index + 1}: played, revealed, graded, one review recorded")
 
     run.note(f"{REVIEWS} cards reviewed on {sys.platform}")

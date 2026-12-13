@@ -23,7 +23,7 @@ MIDI here is simulated: tests call the evaluator and controller directly, or use
 ## 2. End-to-end run: `make e2e` (macOS)
 
 Builds `midirep.ankiaddon`, installs it into a real Anki in a temporary folder, creates a software MIDI
-keyboard with CoreMIDI, and reviews 24 cards. An Anki window opens for about a minute.
+keyboard with CoreMIDI, and reviews 26 cards. An Anki window opens for about a minute.
 
 It checks, in the running Anki:
 
@@ -34,7 +34,9 @@ It checks, in the running Anki:
 - a key held over from the previous card does not answer the next one;
 - a chord played one note at a time is rejected;
 - an ordinary Basic card ignores playing and bound keys;
-- grading works by button, by bound MIDI key and automatically;
+- grading works by button, by bound MIDI key, automatically after a delay, and automatically
+  on any key, with the grade following the number of tries;
+- the sound engine in the card reports that it is running after a key press;
 - after every card, Anki's review log has exactly one more entry, with the expected grade.
 
 The software keyboard is a real CoreMIDI device, so this covers the same code path as
@@ -58,6 +60,8 @@ Last run: CI for commit a6dc823, Anki 26.11: passed on all three.
 
 Nobody has tried the add-on with real MIDI hardware yet. Still to check by hand:
 
+- [ ] The piano sound is audible, in tune and without noticeable delay. Tests only see that the
+      sound engine is running; nobody has listened to it.
 - [ ] A USB keyboard is listed in Settings and connects when plugged in.
 - [ ] Unplugging and replugging the cable during a review recovers without restarting Anki.
 - [ ] A Bluetooth MIDI keyboard connects.

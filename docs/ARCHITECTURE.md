@@ -52,6 +52,13 @@ whole notes with clefs, accidentals and ledger lines, which is about 200 lines. 
 shapes come from the Bravura font (SIL Open Font License, `docs/licenses/`), copied into
 `glyphs.py` as SVG paths by `tools/extract_glyphs.py`.
 
+### Sound is synthesized in the card's page
+
+Pressed keys sound through Web Audio in the reviewer's web view (`sound.py`): one
+oscillator with a few harmonics, a filter and a decaying envelope per key. It is
+piano-like rather than a piano, but it needs no sample files and works the same on every
+system. Recorded piano samples would sound better and add a few megabytes and a licence.
+
 ### Anki does all the scheduling
 
 The add-on never touches intervals or the review log. To grade, it calls the same reviewer
@@ -94,6 +101,7 @@ signal, which Qt delivers on Anki's main thread. Everything after that is single
 | `controller.py` | One review at a time: reveal, grade, timers, exactly-once | no |
 | `notation.py`, `glyphs.py` | Draws the staff as SVG | no |
 | `render.py` | The HTML put into a card | no |
+| `sound.py` | The JavaScript that plays a key's sound | no |
 | `midi/devices.py` | Stays connected to one device as devices come and go | no |
 | `midi/coremidi.py`, `midi/winmm.py`, `midi/alsa.py` | macOS, Windows and Linux backends | no |
 | `midi/watcher.py` | Notices device changes where the system does not announce them | no |
@@ -121,7 +129,9 @@ it with a fake reviewer.
   do nothing if it is no longer current, so a late timer cannot reveal or grade another card.
 - A showing is graded at most once, whether by a timer, a bound key or Anki's own buttons.
 - Cards whose note type lacks the fields `Notes`, `Clef` and `Mode` are never touched.
-- Automatic grading only follows a correct answer. Revealing by hand leaves grading to you.
+- With automatic grading on, the answer side holds a pending grade: first try Good, second
+  Hard, later or not answered Again. A fresh key press submits it, or a timer does. Keys
+  still held from answering do not count as that press.
 - New settings apply from the next card.
 
 ## Room for later

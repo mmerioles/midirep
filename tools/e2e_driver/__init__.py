@@ -41,7 +41,8 @@ REVEAL_KEY, AGAIN_KEY, HARD_KEY, GOOD_KEY = 21, 22, 24, 23
 BINDINGS = {"reveal": "A0", "again": "A#0", "hard": "C1", "good": "B0", "easy": ""}
 WRONG_KEY = 30
 MANUAL_REVIEWS = 14
-TOTAL_REVIEWS = 24
+TIMED_REVIEWS = 22
+TOTAL_REVIEWS = 26
 
 
 def script(run: Run) -> Script:
@@ -51,8 +52,9 @@ def script(run: Run) -> Script:
     run.note("the add-on connected to the virtual keyboard by itself")
 
     config = mw.addonManager.getConfig("midirep")
-    check(config["auto_grade"] is False, "automatic grading must be off by default")
-    addon._save_settings({**config, "bindings": BINDINGS})
+    check(config["auto_grade"] is True, "automatic grading should be on by default")
+    # The first cards are graded by hand; the automatic ways are switched on further down.
+    addon._save_settings({**config, "auto_grade": False, "bindings": BINDINGS})
 
     yield from add_demo_deck_from_menu()
     demo_cards = len(mw.col.find_cards(f'deck:"{DEMO_DECK_NAME}"'))
@@ -91,6 +93,7 @@ def script(run: Run) -> Script:
                 {
                     **mw.addonManager.getConfig("midirep"),
                     "auto_grade": True,
+                    "auto_advance": "timer",
                     "auto_advance_delay_ms": 800,
                 }
             )
@@ -99,7 +102,15 @@ def script(run: Run) -> Script:
             yield lambda: mw.reviewer._reps > showing
             showing = mw.reviewer._reps
             yield 300
-            run.note("turned automatic grading on")
+            run.note("turned automatic grading on, moving on after a delay")
+
+        if index == TIMED_REVIEWS:
+            addon._save_settings({**mw.addonManager.getConfig("midirep"), "auto_advance": "key"})
+            mw.reviewer._redraw_current_card()
+            yield lambda: mw.reviewer._reps > showing
+            showing = mw.reviewer._reps
+            yield 300
+            run.note("switched to moving on with any key")
 
         if index == 0:
             check(expected == [60], "the first card should be middle C")
@@ -170,7 +181,7 @@ def script(run: Run) -> Script:
                 text = yield LIVE_TEXT
                 check(KEYBOARD_NAME in text, "the card should show the device again")
                 run.note(f"{label}: unplugged and replugged the keyboard mid-card")
-            if index in (3, TOTAL_REVIEWS - 1):
+            if index in (3, TIMED_REVIEWS - 1, TOTAL_REVIEWS - 1):
                 keyboard.press(WRONG_KEY)
                 yield 200
                 text = yield LIVE_TEXT
@@ -202,9 +213,17 @@ def script(run: Run) -> Script:
                 screenshot("chord")
             text = yield LIVE_TEXT
             check("Correct" in text, f"expected 'Correct', got {text!r}")
+            if index == 3:
+                sound = yield "window.midirepSound ? window.midirepSound.state() : 'missing'"
+                check(sound == "running", f"the piano sound is not playing: {sound!r}")
             if automatic:
-                grade = 1 if mistakes else 3
-                check("Grading as" in text, f"the automatic grade should be announced: {text!r}")
+                grade = [3, 2, 1][min(mistakes, 2)]
+                check("Grad" in text, f"the automatic grade should be announced: {text!r}")
+                if index >= TIMED_REVIEWS:
+                    yield 1500
+                    check(review_count() == before, "the grade must wait for a key")
+                    keyboard.press(WRONG_KEY)
+                    keyboard.release(WRONG_KEY)
             elif index % 2:
                 mw.reviewer._answerCard(3)
                 grade = 3

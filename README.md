@@ -26,8 +26,9 @@ open dist/midirep.ankiaddon   # Anki asks to install it; restart Anki afterwards
 Plug in a MIDI keyboard, choose Tools → midirep → Add demo deck (or import `midirep-demo.apkg` from the [latest release](https://github.com/mmerioles/midirep/releases/latest)), and review the deck "midirep demo". Anki schedules the cards as usual, FSRS included.
 
 ```text
-card shows a note or chord  →  you play it  →  the keys you hold turn green or red
-→  when it is right the answer appears  →  you grade it with Anki's buttons
+card shows a note or chord  →  you play it and hear it  →  the keys you hold turn green or red
+→  when it is right the answer appears with a grade: first try Good, second Hard, later Again
+→  press any key on the keyboard for the next card
 ```
 
 ## Cards
@@ -46,14 +47,14 @@ Explanation     C major: C, E and G.
 
 ## Settings
 
-Tools → midirep → Settings. Automatic grading is off until you turn it on.
+Tools → midirep → Settings. Anki's own grade buttons always work and override the automatic grade.
 
 ```text
 MIDI keyboard        which device to use, and whether it is connected
 Answers              require the written octave; how close together a chord must be played
-Automatic grading    grade Good on a first try and Again after mistakes, after a delay you set
+Automatic grading    on or off; the grade for a first, second and later try; move on by any key or after a delay
 Keys as buttons      keyboard keys that reveal the answer or grade Again, Hard, Good, Easy
-Display              show or hide the connection line and the held keys
+Display and sound    show or hide the connection line and the held keys; piano sound on or off
 ```
 
 ## Platforms
@@ -67,7 +68,7 @@ Linux      ALSA raw MIDI files in /dev/snd; never run with a MIDI device; hardwa
 phones     AnkiMobile and AnkiDroid do not run add-ons; cards show the prompt, and the notes as text on the back
 ```
 
-No physical MIDI keyboard has been tried on any system yet: see [docs/TESTING.md](docs/TESTING.md) for what is and is not verified. Single notes and chords only; no rhythm, sequences or ear training yet.
+No physical MIDI keyboard has been tried on any system yet: see [docs/TESTING.md](docs/TESTING.md) for what is and is not verified. The piano sound is synthesized, not a recorded piano. Single notes and chords only; no rhythm, sequences or ear training yet.
 
 ## Development
 
