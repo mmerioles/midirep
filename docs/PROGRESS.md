@@ -16,6 +16,8 @@ Mark something done only with proof: a passing test, a clean build, a screenshot
 - Should revealing a card without answering be graded Again when automatic grading is on?
   Today it is left to the user.
 
+- `make e2e` sometimes entered review before Anki's reviewer page had loaded (JS errors, card not drawn). The driver now pauses and redraws; the cause is unconfirmed and plain Anki did not reproduce it.
+
 ## Done
 
 - Web MIDI ruled out: `requestMIDIAccess()` is rejected in Anki 26.11's web view (probe run).
