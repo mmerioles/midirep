@@ -7,7 +7,8 @@ Mark something done only with proof: a passing test, a clean build, a screenshot
 ## Next
 
 - Try a physical MIDI keyboard and work through the checklist in `docs/TESTING.md`.
-- Windows backend (`winmm` through ctypes), then Linux (ALSA sequencer).
+- Try a MIDI keyboard on Windows before publishing to AnkiWeb; the backend has never received real input.
+- Same on Linux.
 - Tag v0.1.0 so the release workflow attaches `midirep.ankiaddon`.
 
 ## Open questions
@@ -26,3 +27,5 @@ Mark something done only with proof: a passing test, a clean build, a screenshot
 - Note type, demo deck, settings window, menu: `make e2e` and `tests/test_notetype.py`.
 - One review per card across 24 cards in a real Anki 26.11: `make e2e`.
 - Packaging: `make package` writes `dist/midirep.ankiaddon`.
+- Windows (`winmm`) and Linux (ALSA raw MIDI) backends written: `make test`, 186 passing; never run with a device.
+- `make smoke` reviews four cards in a real Anki with injected notes: passed on macOS.

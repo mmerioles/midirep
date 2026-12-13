@@ -38,12 +38,12 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) first. The short version:
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
   `fix(midi): ignore active sensing`.
 
-## Adding a MIDI backend for Windows or Linux
+## MIDI backends
 
-Implement the `Backend` protocol in `src/midirep/midi/devices.py` and return it from
-`system_backend`. Use what the operating system and Python already provide (`ctypes`), so
-that users still install nothing. Callbacks may arrive on any thread: the add-on moves them
-to Anki's main thread for you.
+Each backend implements the `Backend` protocol in `src/midirep/midi/devices.py` and is
+chosen in `system_backend`. They use only what the operating system and Python provide, so
+that users install nothing. Callbacks may arrive on any thread: the add-on moves them to
+Anki's main thread.
 
 ## Reporting a bug
 

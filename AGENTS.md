@@ -2,7 +2,7 @@
 
 ## What this is
 
-midirep is an Anki add-on that lets you answer flashcards by playing notes on a MIDI keyboard. It is for people learning to read sheet music, chords and music theory with Anki's spaced repetition. It is plain Python with no runtime dependencies: MIDI comes from the operating system's MIDI API through ctypes, notation is drawn as SVG, and Anki keeps doing all the scheduling. Development uses uv, pytest, ruff and mypy.
+midirep is an Anki add-on that lets you answer flashcards by playing notes on a MIDI keyboard. It is for people learning to read sheet music, chords and music theory with Anki's spaced repetition. It is plain Python with no runtime dependencies: MIDI comes from each operating system's own MIDI interface, notation is drawn as SVG, and Anki keeps doing all the scheduling. Development uses uv, pytest, ruff and mypy.
 
 ## Commands
 
@@ -13,6 +13,7 @@ make test    # run the tests
 make lint    # check style and types
 make package # build midirep.ankiaddon
 make e2e     # drive a real Anki with a virtual MIDI keyboard (macOS)
+make smoke   # drive a real Anki with injected notes (any system)
 ```
 
 ## Code

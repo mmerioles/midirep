@@ -18,12 +18,23 @@ An Anki add-on cannot install Python packages for its users. A compiled MIDI lib
 as python-rtmidi would have to be bundled as a separate binary for every operating system,
 processor and Python version Anki has shipped with.
 
-Instead `midi/coremidi.py` calls macOS's CoreMIDI framework through `ctypes`, which is part
-of Python. The add-on has no dependencies and no install step. The cost is one backend to
-write per operating system; only macOS exists so far. A backend is five methods
-(`Backend` in `midi/devices.py`): Windows would use `winmm`, Linux the ALSA sequencer.
+Instead each backend uses what its operating system and Python already provide, so the
+add-on has no dependencies and no install step. The cost is one backend to write per
+system. A backend is five methods (`Backend` in `midi/devices.py`).
 
-CoreMIDI reports devices being plugged in and removed through a callback, so nothing polls.
+| System | Backend | How it hears about devices |
+| --- | --- | --- |
+| macOS | `midi/coremidi.py`: the CoreMIDI framework through `ctypes` | CoreMIDI calls back |
+| Windows | `midi/winmm.py`: `winmm.dll` through `ctypes` | compares the list every 2 s |
+| Linux | `midi/alsa.py`: reads the raw MIDI files `/dev/snd/midiC*D*` | compares the list every 2 s |
+
+Windows and the Linux device files have no way to announce a change that the add-on can
+reach without a window message loop or extra libraries, so `midi/watcher.py` compares the
+device list on a background thread. That is the only polling in the add-on.
+
+Known limits: on Windows a MIDI input can be opened by one program at a time. On Linux
+only hardware ports are seen, not ports that exist only inside JACK or PipeWire, and a
+port held by another program may be busy.
 
 ### Answers are judged in Python, and Python draws the notation
 
@@ -55,9 +66,9 @@ which is the route that is closed inside Anki.
 ## How a key press travels
 
 ```text
-keyboard ─► CoreMIDI thread ─► Qt signal ─► Anki's main thread
+keyboard ─► system thread ───► Qt signal ─► Anki's main thread
                                               │
-              midi/coremidi.py                ▼
+              midi/<backend>.py               ▼
                                     messages.MidiParser      bytes → note on / note off
                                               ▼
                                     controller.Controller    which card, which phase, timers
@@ -68,7 +79,7 @@ keyboard ─► CoreMIDI thread ─► Qt signal ─► Anki's main thread
                         reviewer._showAnswer / _answerCard       reveal, grade
 ```
 
-The CoreMIDI callback runs on a system thread. It only copies the bytes and emits a Qt
+A backend's callback runs on a thread that is not Anki's. It only copies the bytes and emits a Qt
 signal, which Qt delivers on Anki's main thread. Everything after that is single-threaded.
 
 ## Modules
@@ -84,7 +95,8 @@ signal, which Qt delivers on Anki's main thread. Everything after that is single
 | `notation.py`, `glyphs.py` | Draws the staff as SVG | no |
 | `render.py` | The HTML put into a card | no |
 | `midi/devices.py` | Stays connected to one device as devices come and go | no |
-| `midi/coremidi.py` | macOS backend | no |
+| `midi/coremidi.py`, `midi/winmm.py`, `midi/alsa.py` | macOS, Windows and Linux backends | no |
+| `midi/watcher.py` | Notices device changes where the system does not announce them | no |
 | `midi/simulated.py` | A backend driven from code, for tests | no |
 | `notetype.py` | The note type and the demo deck | collection only |
 | `anki_addon.py` | Hooks, the reviewer, the menu, thread hand-off | yes |
@@ -118,7 +130,6 @@ it with a fake reviewer.
   evaluator class with the same `note_on` / `note_off` / `feedback` shape. Note times are
   already passed in.
 - **Ear training:** the prompt is ordinary card HTML, so it can hold Anki audio.
-- **Windows and Linux:** a new `Backend` and one line in `system_backend`.
 - **MusicXML import, generated decks:** write notes with the fields above; `notetype.py`
   shows how.
 - **Statistics:** `Feedback.mistakes` is known when a card is graded and could be stored.

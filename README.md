@@ -57,16 +57,16 @@ Display              show or hide the connection line and the held keys
 
 ## Platforms
 
-Only macOS can read MIDI so far. Elsewhere the add-on loads and draws the cards but says MIDI is not supported.
+MIDI input is written for macOS, Windows and Linux, using only what each system ships with. Only macOS has been run with a MIDI device so far.
 
 ```text
-macOS      works; run against Anki 26.11 with a software MIDI keyboard
-Windows    no MIDI yet
-Linux      no MIDI yet
+macOS      CoreMIDI; run against Anki 26.11 with a software MIDI keyboard
+Windows    winmm; never run with a MIDI device; another program using the keyboard blocks it
+Linux      ALSA raw MIDI files in /dev/snd; never run with a MIDI device; hardware ports only
 phones     AnkiMobile and AnkiDroid do not run add-ons; cards show the prompt, and the notes as text on the back
 ```
 
-No physical MIDI keyboard has been tried yet: see [docs/TESTING.md](docs/TESTING.md) for what is and is not verified. Single notes and chords only; no rhythm, sequences or ear training yet.
+No physical MIDI keyboard has been tried on any system yet: see [docs/TESTING.md](docs/TESTING.md) for what is and is not verified. Single notes and chords only; no rhythm, sequences or ear training yet.
 
 ## Development
 
@@ -77,6 +77,7 @@ make test       # unit tests, no keyboard needed
 make lint       # ruff and mypy
 make run        # Anki with the add-on from src/, in its own folder
 make e2e        # a real Anki reviewing the demo deck with a software keyboard (macOS)
+make smoke      # a real Anki reviewing a few cards with injected notes (any system)
 uv run python tools/virtual_keyboard.py   # a software keyboard to type notes into
 ```
 
