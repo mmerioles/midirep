@@ -1,0 +1,118 @@
+"""The HTML the add-on puts into a card: the staff, the expected notes and the live feedback."""
+
+from __future__ import annotations
+
+import html
+import re
+
+from .card import CardSpec
+from .controller import View
+from .evaluator import Feedback, Problem, Status
+from .midi.devices import DeviceStatus
+from .notation import staff_svg
+from .pitch import Pitch, pitch_from_midi
+from .settings import Settings
+
+LIVE_ELEMENT_ID = "midirep-live"
+# Card templates carry this element; whatever it holds is only seen without the add-on.
+PLACEHOLDER = re.compile(r'<div id="midirep">.*?</div>', re.DOTALL)
+
+_STYLE = """<style>
+.midirep-staff svg { max-width: 100%; height: auto; }
+.midirep-expected { margin: 0.2em 0; }
+.midirep-played { min-height: 1.7em; margin: 0.3em 0; }
+.midirep-key { display: inline-block; margin: 0 0.15em; padding: 0 0.6em;
+  border: 1px solid currentColor; border-radius: 1em; font-size: 0.85em; }
+.midirep-result { min-height: 1.4em; }
+.midirep-good { color: #2e7d32; }
+.midirep-bad { color: #c62828; }
+.nightMode .midirep-good, .night_mode .midirep-good { color: #81c784; }
+.nightMode .midirep-bad, .night_mode .midirep-bad { color: #ef9a9a; }
+.midirep-note, .midirep-device { font-size: 0.65em; opacity: 0.65; }
+.midirep-error { color: #c62828; font-size: 0.8em; }
+</style>"""
+
+_PROBLEM_MESSAGES = {
+    Problem.WRONG_NOTE: "Not quite. Try again.",
+    Problem.NOT_TOGETHER: "Play the notes together. Try again.",
+    Problem.INCOMPLETE: "Some notes were missing. Try again.",
+}
+
+
+def insert_block(card_html: str, block: str) -> str:
+    """Put the block where the template's placeholder is, or at the end if it was removed."""
+    if PLACEHOLDER.search(card_html):
+        return PLACEHOLDER.sub(lambda _: block, card_html, count=1)
+    return card_html + block
+
+
+def card_block(spec: CardSpec, is_answer: bool, live: str) -> str:
+    parts = [_STYLE, '<div class="midirep">']
+    if is_answer or spec.notation_on_question:
+        parts.append(f'<div class="midirep-staff">{staff_svg(spec.pitches, spec.clef)}</div>')
+    if is_answer:
+        names = " · ".join(pitch.name for pitch in spec.pitches)
+        parts.append(f'<div class="midirep-expected">{html.escape(names)}</div>')
+    parts.append(f'<div id="{LIVE_ELEMENT_ID}">{live}</div></div>')
+    return "".join(parts)
+
+
+def error_block(message: str) -> str:
+    return f'{_STYLE}<div class="midirep midirep-error">midirep: {html.escape(message)}</div>'
+
+
+def live_html(
+    spec: CardSpec,
+    view: View | None,
+    device: DeviceStatus,
+    settings: Settings,
+    midi_supported: bool,
+) -> str:
+    """The part of the block that changes while the user plays."""
+    feedback = view.feedback if view is not None else Feedback(Status.WAITING)
+    parts = []
+    if settings.show_played_notes:
+        parts.append(f'<div class="midirep-played">{_played_keys(spec, feedback)}</div>')
+    parts.append(_result(feedback))
+    if view is not None and view.pending_grade is not None:
+        seconds = settings.auto_advance_delay_ms / 1000
+        parts.append(
+            f'<div class="midirep-note">Grading as {view.pending_grade.capitalize()} '
+            f"in {seconds:g} s. Press a grade button to choose yourself.</div>"
+        )
+    if settings.show_status:
+        parts.append(_device_line(device, midi_supported))
+    return "".join(parts)
+
+
+def _played_keys(spec: CardSpec, feedback: Feedback) -> str:
+    written = {pitch.midi: pitch for pitch in spec.pitches}
+    keys = []
+    for note in feedback.held:
+        pitch: Pitch = written.get(note) or pitch_from_midi(note)
+        style = "midirep-bad" if note in feedback.wrong else "midirep-good"
+        keys.append(f'<span class="midirep-key {style}">{html.escape(pitch.name)}</span>')
+    return "".join(keys)
+
+
+def _result(feedback: Feedback) -> str:
+    if feedback.status is Status.CORRECT:
+        tries = feedback.mistakes + 1
+        text = "Correct" if tries == 1 else f"Correct on try {tries}"
+        return f'<div class="midirep-result midirep-good">{text}</div>'
+    if feedback.problem is not None:
+        message = _PROBLEM_MESSAGES[feedback.problem]
+        return f'<div class="midirep-result midirep-bad">{message}</div>'
+    return '<div class="midirep-result"></div>'
+
+
+def _device_line(device: DeviceStatus, midi_supported: bool) -> str:
+    if not midi_supported:
+        text = "○ MIDI input is not supported on this operating system yet"
+    elif device.error is not None:
+        text = f"○ MIDI problem: {device.error}"
+    elif device.connected is not None:
+        text = f"● {device.connected}"
+    else:
+        text = "○ No MIDI keyboard connected"
+    return f'<div class="midirep-device">{html.escape(text)}</div>'
