@@ -1,0 +1,23 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # The MIDI code talks to CoreMIDI, so the tests need macOS.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: make setup
+      - run: make test
+      - run: make lint
+      - run: make package
+      - run: gh release create "$GITHUB_REF_NAME" dist/midirep.ankiaddon --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
