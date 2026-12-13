@@ -28,4 +28,4 @@ Mark something done only with proof: a passing test, a clean build, a screenshot
 - One review per card across 24 cards in a real Anki 26.11: `make e2e`.
 - Packaging: `make package` writes `dist/midirep.ankiaddon`.
 - Windows (`winmm`) and Linux (ALSA raw MIDI) backends written: `make test`, 186 passing; never run with a device.
-- `make smoke` reviews four cards in a real Anki with injected notes: passed on macOS.
+- `make smoke` reviews four cards in a real Anki with injected notes: passed in CI on macOS, Windows and Linux (run for commit a6dc823).

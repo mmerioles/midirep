@@ -52,6 +52,8 @@ It shows that on that system the add-on loads in Anki, starts its MIDI backend w
 error, draws the staff, gives feedback, reveals, and records one review per card. It does
 not show that bytes arrive from a real device.
 
+Last run: CI for commit a6dc823, Anki 26.11: passed on all three.
+
 ## 4. Not verified: needs a physical keyboard
 
 Nobody has tried the add-on with real MIDI hardware yet. Still to check by hand:
